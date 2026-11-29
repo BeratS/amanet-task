@@ -13,12 +13,14 @@ export type ConversationComment = {
   author: string;
   isOwn: boolean;
   text: string;
+  createdAt?: string;
 };
 
 export type Conversation = {
   id: string;
   author: string;
-  postedAt: string;
+  createdAt?: string;
+  postedAt?: string;
   category: CategoryId;
   text: string;
   initials: string;

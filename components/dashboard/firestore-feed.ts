@@ -2,12 +2,16 @@ import { FirebaseError } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import {
   addDoc, collection, getFirestore, onSnapshot, orderBy, query, serverTimestamp,
-  type Timestamp,
+  Timestamp,
 } from "firebase/firestore";
 import { getFirebaseApp } from "@/lib/firebase-client";
 import type { CategoryId, Conversation, ConversationComment } from "./data";
 
 type Post = Pick<Conversation, "author" | "category" | "text">;
+
+function timestampToIso(value: unknown) {
+  return value instanceof Timestamp ? value.toDate().toISOString() : undefined;
+}
 
 const avatars: Record<CategoryId, string> = {
   baby: "bg-violet-100 text-violet-700",
@@ -38,15 +42,14 @@ export async function subscribeToFeed(
   const { user, posts, messages } = await getFeed();
   const stopPosts = onSnapshot(query(posts, orderBy("createdAt", "desc")), (snapshot) => {
     onPosts(snapshot.docs.map((doc) => {
-      const { author, category, text, createdAt } = doc.data() as Post & { createdAt: Timestamp | null };
+      const { author, category, text, createdAt } = doc.data() as Post & { createdAt?: unknown };
       return {
         id: doc.id,
         author,
         category,
         text,
-        postedAt: createdAt ? new Intl.DateTimeFormat(undefined, {
-          dateStyle: "medium", timeStyle: "short",
-        }).format(createdAt.toDate()) : "Just now",
+        createdAt: timestampToIso(createdAt),
+        postedAt: doc.metadata.hasPendingWrites ? "Posting…" : undefined,
         initials: author.split(/\s+/).slice(0, 2).map((name) => name[0]).join("").toUpperCase(),
         avatar: avatars[category],
       };
@@ -55,7 +58,7 @@ export async function subscribeToFeed(
   const stopMessages = onSnapshot(query(messages, orderBy("createdAt")), (snapshot) => {
     const grouped: Record<string, ConversationComment[]> = Object.create(null);
     for (const doc of snapshot.docs) {
-      const { conversationId, parentId, authorId, authorName, text } = doc.data();
+      const { conversationId, parentId, authorId, authorName, text, createdAt } = doc.data();
       const key = threadKey(conversationId, parentId);
       const isOwn = authorId === user.uid;
       const name = typeof authorName === "string" ? authorName.trim() : "";
@@ -64,6 +67,7 @@ export async function subscribeToFeed(
         author: isOwn ? "You" : name || "Name unavailable",
         isOwn,
         text,
+        createdAt: timestampToIso(createdAt),
       });
     }
     onComments(grouped);

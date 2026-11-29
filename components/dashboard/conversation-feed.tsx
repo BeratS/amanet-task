@@ -111,6 +111,15 @@ function CommentForm({
   );
 }
 
+const postedDateFormat = new Intl.DateTimeFormat(undefined, {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
+function PostedTime({ dateTime }: { dateTime: string }) {
+  return <time dateTime={dateTime}>{postedDateFormat.format(new Date(dateTime))}</time>;
+}
+
 function CommentBody({ comment }: { comment: ConversationComment }) {
   const { isOwn } = comment;
   const initials = comment.author
@@ -140,7 +149,14 @@ function CommentBody({ comment }: { comment: ConversationComment }) {
             : "bg-slate-50 ring-slate-200/70"
         }`}
       >
-        <p className="text-xs font-semibold text-slate-800">{comment.author}</p>
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <p className="text-xs font-semibold text-slate-800">{comment.author}</p>
+          {comment.createdAt && (
+            <span className="text-[10px] text-slate-500">
+              <PostedTime dateTime={comment.createdAt} />
+            </span>
+          )}
+        </div>
         <p className="mt-0.5 whitespace-pre-wrap [overflow-wrap:anywhere] text-xs leading-5 text-slate-700">
           {comment.text}
         </p>
@@ -405,7 +421,11 @@ export function ConversationFeed({
                         </span>
                       </div>
                       <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500">
-                        <span>{conversation.postedAt}</span>
+                        {conversation.createdAt ? (
+                          <PostedTime dateTime={conversation.createdAt} />
+                        ) : (
+                          <span>{conversation.postedAt ?? "Posting time unavailable"}</span>
+                        )}
                       </div>
                     </div>
                   </div>

@@ -11,6 +11,22 @@ service cloud.firestore {
       return value is string && value.size() >= min && value.size() <= max;
     }
 
+    match /privateContactDetails/{uid} {
+      function isOwner() {
+        return request.auth != null
+          && request.auth.uid == uid
+          && request.auth.token.firebase.sign_in_provider != 'anonymous';
+      }
+
+      allow get: if isOwner();
+      allow create, update: if isOwner()
+        && request.resource.data.keys().hasOnly(['company', 'phone', 'location', 'address'])
+        && validText(request.resource.data.get('company', ''), 0, 120)
+        && validText(request.resource.data.phone, 0, 40)
+        && validText(request.resource.data.location, 0, 120)
+        && validText(request.resource.data.address, 0, 240);
+    }
+
     function conversationExists(conversationId) {
       return exists(/databases/$(database)/documents/conversationPosts/$(conversationId));
     }
