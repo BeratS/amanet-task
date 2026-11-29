@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowRight, ChevronDown, Heart } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { AccountMenu } from "./account-menu";
@@ -28,9 +29,13 @@ export function Dashboard() {
       <header className="sticky top-0 z-30 border-b border-[#e7eae5] bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-800 text-white shadow-sm shadow-emerald-900/20">
-              <Heart size={18} fill="currentColor" />
-            </span>
+            <Image
+              src="/logo.svg"
+              alt=""
+              width={40}
+              height={40}
+              className="size-10 shrink-0 rounded-xl shadow-sm shadow-emerald-900/20"
+            />
             <div className="leading-tight">
               <div className="text-[17px] font-bold tracking-tight text-slate-900">
                 Amanet
