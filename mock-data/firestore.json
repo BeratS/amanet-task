@@ -1,0 +1,76 @@
+{
+  "conversationPosts": {
+    "mock-new-parents": {
+      "author": "Jamie Lee",
+      "authorId": "mock-jamie",
+      "category": "baby",
+      "text": "We welcomed our first child last month. How can we work out whether the life cover I already have through work is enough for our family?",
+      "createdAt": "2026-11-20T09:00:00Z"
+    },
+    "mock-first-home": {
+      "author": "Morgan Ellis",
+      "authorId": "mock-morgan",
+      "category": "home",
+      "text": "We just bought our first home. If we take out life cover, who would receive the payout, and could they use it toward the mortgage?",
+      "createdAt": "2026-11-20T10:00:00Z"
+    },
+    "mock-family-planning": {
+      "author": "Riley Chen",
+      "authorId": "mock-riley",
+      "category": "bereavement",
+      "text": "After losing my dad, I've started thinking about my own family's plans. I'm taking it slowly and would appreciate suggestions on where to start.",
+      "createdAt": "2026-11-20T11:00:00Z"
+    },
+    "mock-new-business": {
+      "author": "Alex Morgan",
+      "authorId": "mock-alex",
+      "category": "business",
+      "text": "I'm leaving my job to start a design studio. What questions should I ask about my workplace life cover before I leave?",
+      "createdAt": "2026-11-20T12:00:00Z"
+    }
+  },
+  "conversationMessages": {
+    "mock-new-parents-comment": {
+      "conversationId": "mock-new-parents",
+      "parentId": null,
+      "authorId": "mock-riley",
+      "text": "It helped us to find the benefit statement and check the amount and any conditions.",
+      "createdAt": "2026-11-20T09:15:00Z"
+    },
+    "mock-new-parents-reply": {
+      "conversationId": "mock-new-parents",
+      "parentId": "mock-new-parents-comment",
+      "authorId": "mock-jamie",
+      "text": "Thanks. I'll ask HR for the statement before we look at other options.",
+      "createdAt": "2026-11-20T09:20:00Z"
+    },
+    "mock-first-home-comment": {
+      "conversationId": "mock-first-home",
+      "parentId": null,
+      "authorId": "mock-jamie",
+      "text": "I'd check who is named on the policy and ask the insurer how the payout would be handled.",
+      "createdAt": "2026-11-20T10:15:00Z"
+    },
+    "mock-first-home-reply": {
+      "conversationId": "mock-first-home",
+      "parentId": "mock-first-home-comment",
+      "authorId": "mock-morgan",
+      "text": "That's helpful. I'll ask whether the lender would be involved and what our choices are.",
+      "createdAt": "2026-11-20T10:20:00Z"
+    },
+    "mock-family-planning-comment": {
+      "conversationId": "mock-family-planning",
+      "parentId": null,
+      "authorId": "mock-alex",
+      "text": "I'm sorry for your loss. When I felt ready, I started by making a list of what was already in place.",
+      "createdAt": "2026-11-20T11:15:00Z"
+    },
+    "mock-new-business-comment": {
+      "conversationId": "mock-new-business",
+      "parentId": null,
+      "authorId": "mock-morgan",
+      "text": "A good first question for HR is when the current benefit ends and whether any options are available after you leave.",
+      "createdAt": "2026-11-20T12:15:00Z"
+    }
+  }
+}
