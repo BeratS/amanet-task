@@ -47,10 +47,12 @@ type ConversationFeedProps = {
 function CommentForm({
   label,
   submitLabel,
+  focusOnOpen = false,
   onSubmit,
 }: {
   label: string;
   submitLabel: string;
+  focusOnOpen?: boolean;
   onSubmit: (text: string) => Promise<void>;
 }) {
   const [saving, setSaving] = useState(false);
@@ -80,6 +82,7 @@ function CommentForm({
     >
       <textarea
         name="comment"
+        autoFocus={focusOnOpen}
         readOnly={saving}
         aria-label={label}
         placeholder={label}
@@ -168,6 +171,19 @@ function CommentThread({
       >
         {replyOpen ? "Cancel reply" : "Reply"}
       </button>
+      {replyOpen && (
+        <div className="ml-4 border-l-2 border-slate-200 pl-3 sm:ml-10">
+          <CommentForm
+            label={`Reply to ${comment.author}`}
+            submitLabel="Post reply"
+            focusOnOpen
+            onSubmit={async (text) => {
+              await onReply(text);
+              setReplyOpen(false);
+            }}
+          />
+        </div>
+      )}
       {replies.length > 0 && (
         <ul className="mt-2 ml-4 space-y-2 border-l-2 border-slate-200 pl-3 sm:ml-10">
           {replies.map((reply) => (
@@ -176,16 +192,6 @@ function CommentThread({
             </li>
           ))}
         </ul>
-      )}
-      {replyOpen && (
-        <CommentForm
-          label={`Reply to ${comment.author}`}
-          submitLabel="Post reply"
-          onSubmit={async (text) => {
-            await onReply(text);
-            setReplyOpen(false);
-          }}
-        />
       )}
     </li>
   );
