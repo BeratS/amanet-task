@@ -1,5 +1,6 @@
 "use client";
 
+import { Toast } from "@base-ui/react/toast";
 import {
   ChevronDown,
   CircleHelp,
@@ -13,11 +14,19 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 export function AccountMenu() {
+  return (
+    <Toast.Provider timeout={0}>
+      <AccountMenuContent />
+    </Toast.Provider>
+  );
+}
+
+function AccountMenuContent() {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [displayName, setDisplayName] = useState("Amanet Advisor");
   const [settingsName, setSettingsName] = useState("Amanet Advisor");
-  const [logoutNotice, setLogoutNotice] = useState(false);
+  const { add, toasts } = Toast.useToastManager();
   const accountMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -111,7 +120,11 @@ export function AccountMenu() {
               className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-rose-700 transition hover:bg-rose-50"
               onClick={() => {
                 setAccountMenuOpen(false);
-                setLogoutNotice(true);
+                add({
+                  id: "demo-sign-out",
+                  description:
+                    "This demo has no signed-in account, so no sign-out was performed.",
+                });
               }}
             >
               <LogOut size={15} />
@@ -215,25 +228,29 @@ export function AccountMenu() {
         </div>
       )}
 
-      {logoutNotice && (
-        <div
-          role="status"
-          className="fixed bottom-5 left-5 z-[70] flex max-w-[calc(100vw-2.5rem)] items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xl sm:max-w-sm"
-        >
-          <CircleHelp size={17} className="mt-0.5 shrink-0 text-slate-500" />
-          <p className="flex-1 text-xs leading-5 text-slate-700">
-            This demo has no signed-in account, so no sign-out was performed.
-          </p>
-          <button
-            type="button"
-            aria-label="Dismiss sign-out notice"
-            onClick={() => setLogoutNotice(false)}
-            className="grid size-6 shrink-0 place-items-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-          >
-            <X size={14} />
-          </button>
-        </div>
-      )}
+      <Toast.Portal>
+        <Toast.Viewport className="fixed bottom-5 left-5 z-[70] max-w-[calc(100vw-2.5rem)] sm:max-w-sm">
+          {toasts.map((toast) => (
+            <Toast.Root
+              key={toast.id}
+              toast={toast}
+              swipeDirection={["down", "left"]}
+              className="rounded-xl border border-slate-200 bg-white p-4 shadow-xl"
+            >
+              <Toast.Content className="flex items-start gap-3">
+                <CircleHelp size={17} aria-hidden="true" className="mt-0.5 shrink-0 text-slate-500" />
+                <Toast.Description className="flex-1 text-xs leading-5 text-slate-700" />
+                <Toast.Close
+                  aria-label="Dismiss sign-out notice"
+                  className="grid size-6 shrink-0 place-items-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <X size={14} aria-hidden="true" />
+                </Toast.Close>
+              </Toast.Content>
+            </Toast.Root>
+          ))}
+        </Toast.Viewport>
+      </Toast.Portal>
     </>
   );
 }
