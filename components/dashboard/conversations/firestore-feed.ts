@@ -5,7 +5,7 @@ import {
   Timestamp,
 } from "firebase/firestore";
 import { getFirebaseApp } from "@/lib/firebase-client";
-import type { CategoryId, Conversation, ConversationComment } from "./data";
+import type { CategoryId, Conversation, ConversationComment } from "../data";
 
 type Post = Pick<Conversation, "author" | "category" | "text">;
 

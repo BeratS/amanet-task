@@ -1,4 +1,4 @@
-import type { Conversation } from "./data";
+import type { Conversation } from "../data";
 
 export function makeDemoResponse(conversation: Conversation, prompt: string) {
   const lowerPrompt = prompt.toLowerCase();
