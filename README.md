@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Amanet Insurance Service
 
-## Getting Started
+Amanet Insurance Service is a single-page conversation dashboard for exploring
+sample public conversations about four life events and preparing thoughtful,
+human-reviewed responses.
+Conversation cards are fictional demo data, not live social media results.
 
-First, run the development server:
+## Run locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## AI responses
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Without credentials, the assistant uses clearly labeled contextual demo
+responses. To enable Claude responses, set your Anthropic API key in
+`.env.local` or your existing `.env`:
 
-## Learn More
+```text
+CLAUDE_API_KEY=your_api_key
+```
 
-To learn more about Next.js, take a look at the following resources:
+The default model is Claude Haiku 5.5. An optional `CLAUDE_MODEL` variable can
+override it. The API key is read only by the server-side chat route and must not
+use a `NEXT_PUBLIC_` prefix. Restart the dev server after adding environment
+variables.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The assistant is limited to the four life-event topics, never publishes or
+messages anyone, and reminds users that every response needs human review.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Conversation data
 
-## Deploy on Vercel
+The demo feed's conversation types and sample records live in
+`components/dashboard/data.ts`. The page route delegates to reusable dashboard
+components: the dashboard shell, service sidebar, conversation feed, account
+menu, and AI assistant. Replace the sample collection with an approved
+public-data provider when one is available; keep provider credentials
+server-side and preserve the human-review and no-auto-publishing safeguards.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The service links open Markdown-backed pages from `services/`. New posts are
+added to the current browser session's demo feed only; they are not published
+to a social platform.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Sign-in and sign-up demo
+
+The `/login` and `/signup` routes provide validated form examples only.
+Successful signup validation opens the `/welcome` onboarding preview.
+Authentication is not connected, and entered credentials are not transmitted
+or persisted. The account menu's Help Center links to `/help`.

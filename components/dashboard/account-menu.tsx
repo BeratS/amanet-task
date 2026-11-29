@@ -1,0 +1,239 @@
+"use client";
+
+import {
+  ChevronDown,
+  CircleHelp,
+  LogOut,
+  Settings,
+  ShieldCheck,
+  UserRound,
+  X,
+} from "lucide-react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+
+export function AccountMenu() {
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [displayName, setDisplayName] = useState("Amanet Advisor");
+  const [settingsName, setSettingsName] = useState("Amanet Advisor");
+  const [logoutNotice, setLogoutNotice] = useState(false);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!accountMenuOpen && !settingsOpen) return;
+
+    function closeOnEscape(event: globalThis.KeyboardEvent) {
+      if (event.key === "Escape") {
+        setAccountMenuOpen(false);
+        setSettingsOpen(false);
+      }
+    }
+
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [accountMenuOpen, settingsOpen]);
+
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+
+    function closeOnOutsideClick(event: PointerEvent) {
+      if (
+        event.target instanceof Node &&
+        accountMenuRef.current &&
+        !accountMenuRef.current.contains(event.target)
+      ) {
+        setAccountMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    return () =>
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+  }, [accountMenuOpen]);
+
+  return (
+    <>
+      <div className="relative" ref={accountMenuRef}>
+        <button
+          type="button"
+          onClick={() => setAccountMenuOpen((open) => !open)}
+          className="inline-flex items-center gap-2 rounded-full p-1.5 pr-2 text-slate-600 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+          aria-label="Open account menu"
+          aria-haspopup="menu"
+          aria-expanded={accountMenuOpen}
+        >
+          <span className="grid size-9 place-items-center rounded-full bg-emerald-100 text-emerald-900 ring-1 ring-emerald-800/10">
+            <UserRound size={17} />
+          </span>
+          <ChevronDown
+            size={15}
+            className={`transition-transform ${accountMenuOpen ? "rotate-180" : ""}`}
+          />
+        </button>
+        {accountMenuOpen && (
+          <div
+            role="menu"
+            aria-label="Account options"
+            className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10"
+          >
+            <div className="border-b border-slate-100 px-3 py-2.5">
+              <p className="text-xs font-semibold text-slate-800">{displayName}</p>
+              <p className="mt-0.5 text-[10px] text-slate-500">
+                Amanet Insurance Service
+              </p>
+            </div>
+            <button
+              type="button"
+              role="menuitem"
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+              onClick={() => {
+                setSettingsName(displayName);
+                setSettingsOpen(true);
+                setAccountMenuOpen(false);
+              }}
+            >
+              <Settings size={15} className="text-slate-500" />
+              User settings
+            </button>
+            <Link
+              href="/help"
+              role="menuitem"
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+              onClick={() => setAccountMenuOpen(false)}
+            >
+              <CircleHelp size={15} className="text-slate-500" />
+              Help Center
+            </Link>
+            <button
+              type="button"
+              role="menuitem"
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+              onClick={() => {
+                setAccountMenuOpen(false);
+                setLogoutNotice(true);
+              }}
+            >
+              <LogOut size={15} />
+              Log out
+            </button>
+          </div>
+        )}
+      </div>
+
+      {settingsOpen && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+          <button
+            type="button"
+            className="absolute inset-0 bg-slate-950/35 backdrop-blur-[2px]"
+            aria-label="Close user settings"
+            onClick={() => setSettingsOpen(false)}
+          />
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="account-settings-title"
+            className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6"
+          >
+            <header className="mb-5 flex items-start justify-between gap-4">
+              <div>
+                <h2
+                  id="account-settings-title"
+                  className="text-lg font-semibold tracking-tight text-slate-900"
+                >
+                  User settings
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  Update how your account appears in this demo.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close user settings"
+                onClick={() => setSettingsOpen(false)}
+                className="grid size-8 shrink-0 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100"
+              >
+                <X size={17} />
+              </button>
+            </header>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!settingsName.trim()) return;
+                setDisplayName(settingsName.trim());
+                setSettingsOpen(false);
+              }}
+            >
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  Display name
+                </span>
+                <input
+                  autoFocus
+                  value={settingsName}
+                  onChange={(event) => setSettingsName(event.target.value)}
+                  maxLength={60}
+                  className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-800 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+                />
+              </label>
+              <div className="mt-4 flex gap-3 rounded-xl border border-emerald-100 bg-emerald-50/70 p-3.5">
+                <ShieldCheck
+                  size={17}
+                  className="mt-0.5 shrink-0 text-emerald-800"
+                />
+                <div>
+                  <p className="text-xs font-semibold text-emerald-950">
+                    Human review stays on
+                  </p>
+                  <p className="mt-1 text-[11px] leading-4 text-emerald-900/75">
+                    AI responses are drafts only. They are never published or
+                    sent automatically.
+                  </p>
+                </div>
+              </div>
+              <p className="mt-3 text-[10px] text-slate-400">
+                Demo settings are kept only for this page session.
+              </p>
+              <div className="mt-6 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(false)}
+                  className="rounded-lg border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={!settingsName.trim()}
+                  className="rounded-lg bg-emerald-800 px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Save changes
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {logoutNotice && (
+        <div
+          role="status"
+          className="fixed bottom-5 left-5 z-[70] flex max-w-[calc(100vw-2.5rem)] items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xl sm:max-w-sm"
+        >
+          <CircleHelp size={17} className="mt-0.5 shrink-0 text-slate-500" />
+          <p className="flex-1 text-xs leading-5 text-slate-700">
+            This demo has no signed-in account, so no sign-out was performed.
+          </p>
+          <button
+            type="button"
+            aria-label="Dismiss sign-out notice"
+            onClick={() => setLogoutNotice(false)}
+            className="grid size-6 shrink-0 place-items-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
