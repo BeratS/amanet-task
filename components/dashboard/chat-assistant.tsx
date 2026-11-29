@@ -146,7 +146,7 @@ export function ChatAssistant({
     setInput("");
     setCopyError("");
     regenerate.current = false;
-    void sendChatMessage("Help me respond thoughtfully");
+    void sendChatMessage("Draft a thoughtful public reply that responds to what the author shared.");
   }, [conversation, selectionVersion, sendChatMessage]);
 
   useEffect(() => {
@@ -332,6 +332,14 @@ export function ChatAssistant({
                     {getCategory(conversation.category).label}
                   </span>
                 </div>
+                <button
+                  type="button"
+                  disabled={isLoading}
+                  onClick={() => sendMessage(undefined, "Draft a short private message if it is appropriate for this conversation.")}
+                  className="mt-3 cursor-pointer rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Draft private message
+                </button>
               </section>
 
               <div className="flex items-center gap-3 text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-400">

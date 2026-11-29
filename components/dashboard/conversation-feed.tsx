@@ -24,6 +24,7 @@ import {
 } from "./data";
 import { saveComment, savePost, subscribeToFeed, threadKey } from "./firestore-feed";
 import { SlideOver } from "./slide-over";
+import { matchTopics, parseTopics } from "./topic-search";
 
 const createPostSchema = z.object({
   author: z
@@ -269,24 +270,16 @@ export function ConversationFeed({
     },
   });
 
-  const filteredConversations = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return (userPosts ?? []).filter((conversation) => {
-      const categoryMatches =
-        activeCategory === "all" || conversation.category === activeCategory;
-      const searchMatches =
-        query.length === 0 ||
-        [
-          conversation.author,
-          conversation.text,
-          getCategory(conversation.category).label,
-        ]
-          .join(" ")
-          .toLowerCase()
-          .includes(query);
-      return categoryMatches && searchMatches;
-    });
-  }, [activeCategory, search, userPosts]);
+  const topics = useMemo(() => parseTopics(search), [search]);
+  const filteredConversations = useMemo(() => (userPosts ?? [])
+    .filter((conversation) => activeCategory === "all" || conversation.category === activeCategory)
+    .map((conversation) => ({
+      conversation,
+      matches: matchTopics(conversation.text, topics),
+    }))
+    .filter(({ matches }) => topics.length === 0 || matches.length > 0)
+    .sort((first, second) => second.matches.length - first.matches.length),
+  [activeCategory, topics, userPosts]);
 
   function startPost() {
     if (signedIn) setCreatePostOpen(true);
@@ -313,14 +306,14 @@ export function ConversationFeed({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-lg font-semibold tracking-tight text-slate-900">
-                Conversations
+                Find conversations
               </h2>
               <span className="rounded-md bg-slate-200/70 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
                 {filteredConversations.length}
               </span>
             </div>
-            <p className="mt-1 text-xs text-slate-500">
-              Shared conversations about major life events.
+            <p id="topic-search-help" className="mt-1 text-xs text-slate-500">
+              Search shared posts by keyword, #hashtag, or a phrase in quotes.
             </p>
           </div>
           <div className="flex w-full items-center gap-2 sm:w-auto">
@@ -328,10 +321,12 @@ export function ConversationFeed({
               <Search size={16} aria-hidden="true" />
               <input
                 type="search"
-                placeholder="Search conversations"
+                placeholder='#Mortgage "life cover"'
                 value={search}
+                maxLength={200}
                 onChange={(event) => setSearch(event.target.value)}
-                aria-label="Search conversations"
+                aria-label="Search by keywords or hashtags"
+                aria-describedby="topic-search-help"
                 className="w-full bg-transparent text-xs text-slate-700 outline-none placeholder:text-slate-400"
               />
               {search && (
@@ -409,7 +404,12 @@ export function ConversationFeed({
           </div>
         )}
         <div className="space-y-3">
-          {filteredConversations.map((conversation) => {
+          {topics.length > 0 && userPosts !== null && !feedError && (
+            <p role="status" className="text-xs text-slate-600">
+              {filteredConversations.length} matching {filteredConversations.length === 1 ? "post" : "posts"} in the shared feed
+            </p>
+          )}
+          {filteredConversations.map(({ conversation, matches }) => {
             const category = getCategory(conversation.category);
             const Icon = category.icon;
             const comments = commentsByParentId[threadKey(conversation.id)] ?? [];
@@ -451,6 +451,15 @@ export function ConversationFeed({
                   {conversation.text}
                 </p>
 
+                {matches.length > 0 && (
+                  <ul aria-label="Matched topics" className="mb-3 flex flex-wrap gap-1.5">
+                    {matches.map(({ label, normalized }) => (
+                      <li key={normalized} className="max-w-full rounded-md bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-800 [overflow-wrap:anywhere]">
+                        {label}
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
                   <div className="flex items-center gap-3">
                     <span
@@ -474,7 +483,7 @@ export function ConversationFeed({
                     ) : (
                       <Sparkles size={14} />
                     )}
-                    {isSelected ? "Chat open" : signedIn ? "Chat with AI" : "Sign in to chat"}
+                    {isSelected ? "Chat open" : signedIn ? "Draft a reply" : "Sign in to draft"}
                   </button>
                 </div>
                 <div className="mt-4 border-t border-slate-100 pt-3">

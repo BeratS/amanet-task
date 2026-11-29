@@ -2,6 +2,9 @@ import type { Conversation } from "./data";
 
 export function makeDemoResponse(conversation: Conversation, prompt: string) {
   const lowerPrompt = prompt.toLowerCase();
+  if (lowerPrompt.includes("private message")) {
+    return "Start with a public reply acknowledging what they shared. If they invite a private conversation, ask whether they would like to continue there.";
+  }
   let reply: string;
 
   if (lowerPrompt.includes("different wording")) {
