@@ -234,12 +234,28 @@ export const sampleConversations: Conversation[] = [
   },
 ];
 
-export const suggestedPrompts = [
-  "Write a friendly public reply.",
-  "Make this more natural.",
-  "How can I mention life insurance without sounding salesy?",
-  "Give me a shorter response.",
-];
+export const suggestedPrompts: Record<CategoryId, readonly [string, string, string]> = {
+  baby: [
+    "How can life cover support new parents?",
+    "Does workplace cover count?",
+    "How do parents choose an amount of cover?",
+  ],
+  home: [
+    "How could life cover help with a mortgage?",
+    "Who receives the payout?",
+    "Should cover match the mortgage term?",
+  ],
+  bereavement: [
+    "How can I offer support after a loss?",
+    "When is it appropriate to discuss cover?",
+    "What can families review when they feel ready?",
+  ],
+  business: [
+    "How could life cover support a founder’s family?",
+    "What existing cover should founders review?",
+    "When should founders seek specialist advice?",
+  ],
+};
 
 export const categoryTones: Record<CategoryId, string> = {
   baby: "bg-violet-50 text-violet-700 ring-violet-200",

@@ -1,5 +1,6 @@
 "use client";
 
+import { Popover } from "@base-ui/react/popover";
 import { EventType } from "@tanstack/ai/client";
 import { useChat, type ConnectConnectionAdapter } from "@tanstack/ai-react";
 import {
@@ -10,6 +11,7 @@ import {
   Copy,
   ExternalLink,
   MessageCircle,
+  MoreHorizontal,
   RefreshCw,
   Send,
   ShieldCheck,
@@ -456,23 +458,47 @@ export function ChatAssistant({
                 <ArrowRight size={14} />
               </button>
             )}
-            <div className="mb-3">
-              <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.14em] text-slate-400">
-                Suggested prompts
-              </p>
-              <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {suggestedPrompts.map((prompt) => (
-                  <button
-                    type="button"
-                    className="cursor-pointer disabled:cursor-not-allowed shrink-0 rounded-full border border-slate-200 bg-white px-3 py-2 text-[10px] font-medium text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900 disabled:opacity-50"
-                    key={prompt}
-                    disabled={isLoading}
-                    onClick={() => sendMessage(undefined, prompt)}
-                  >
-                    {prompt}
-                  </button>
-                ))}
-              </div>
+            <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+              Suggested prompts
+            </p>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                disabled={isLoading}
+                className="min-w-0 cursor-pointer rounded-full border border-slate-200 bg-white px-3 py-2 text-left text-xs font-medium text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                onClick={() => sendMessage(undefined, suggestedPrompts[conversation.category][0])}
+              >
+                {suggestedPrompts[conversation.category][0]}
+              </button>
+              <Popover.Root>
+                <Popover.Trigger
+                  type="button"
+                  aria-label="Show more suggested prompts"
+                  className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-emerald-700"
+                >
+                  <MoreHorizontal size={18} aria-hidden="true" />
+                </Popover.Trigger>
+                <Popover.Portal>
+                  <Popover.Positioner side="top" align="end" sideOffset={8} className="z-[60]">
+                    <Popover.Popup
+                      aria-label="Suggested insurance questions"
+                      className="w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl"
+                    >
+                      {suggestedPrompts[conversation.category].slice(1).map((prompt) => (
+                        <Popover.Close
+                          key={prompt}
+                          type="button"
+                          disabled={isLoading}
+                          className="w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs leading-5 text-slate-700 hover:bg-emerald-50 focus-visible:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                          onClick={() => sendMessage(undefined, prompt)}
+                        >
+                          {prompt}
+                        </Popover.Close>
+                      ))}
+                    </Popover.Popup>
+                  </Popover.Positioner>
+                </Popover.Portal>
+              </Popover.Root>
             </div>
             <form
               className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition focus-within:border-emerald-400 focus-within:ring-4 focus-within:ring-emerald-100"

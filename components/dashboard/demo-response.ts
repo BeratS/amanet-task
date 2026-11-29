@@ -65,7 +65,7 @@ export function makeDemoResponse(conversation: Conversation, prompt: string) {
     lowerPrompt.includes("natural") ||
     lowerPrompt.includes("salesy") ||
     lowerPrompt.includes("mention life insurance") ||
-    lowerPrompt.includes("friendly public reply")
+    lowerPrompt.includes("public reply")
   ) {
     return reply;
   }
