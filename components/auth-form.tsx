@@ -209,7 +209,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
               <button
                 type="submit"
-                className="mt-2 h-11 w-full rounded-xl bg-emerald-800 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                className="cursor-pointer mt-2 h-11 w-full rounded-xl bg-emerald-800 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
               >
                 {isSignup ? "Create account" : "Sign in"}
               </button>

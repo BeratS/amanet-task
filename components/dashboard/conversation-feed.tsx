@@ -87,7 +87,7 @@ function CommentForm({
         type="submit"
         aria-label={submitLabel}
         title={submitLabel}
-        className="grid size-10 shrink-0 place-items-center rounded-lg bg-emerald-800 text-white transition hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+        className="cursor-pointer grid size-10 shrink-0 place-items-center rounded-lg bg-emerald-800 text-white transition hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
       >
         <Send size={16} aria-hidden="true" />
       </button>
@@ -151,7 +151,7 @@ function CommentThread({
         type="button"
         aria-expanded={replyOpen}
         onClick={() => setReplyOpen((open) => !open)}
-        className="mt-1 ml-10 block rounded px-1 py-0.5 text-xs font-semibold text-emerald-800 hover:underline"
+        className="cursor-pointer mt-1 ml-10 block rounded px-1 py-0.5 text-xs font-semibold text-emerald-800 hover:underline"
       >
         {replyOpen ? "Cancel reply" : "Reply"}
       </button>
@@ -291,7 +291,7 @@ export function ConversationFeed({
               {search && (
                 <button
                   type="button"
-                  className="text-lg leading-none text-slate-400 hover:text-slate-700"
+                  className="cursor-pointer text-lg leading-none text-slate-400 hover:text-slate-700"
                   aria-label="Clear search"
                   onClick={() => setSearch("")}
                 >
@@ -302,7 +302,7 @@ export function ConversationFeed({
             <button
               type="button"
               onClick={() => setCreatePostOpen(true)}
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-800 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+              className="cursor-pointer inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-800 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
             >
               <Plus size={15} />
               Create post
@@ -313,7 +313,7 @@ export function ConversationFeed({
         <div className="mb-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button
             type="button"
-            className={`shrink-0 rounded-lg px-3 py-2 text-xs font-semibold transition ${
+            className={`cursor-pointer shrink-0 rounded-lg px-3 py-2 text-xs font-semibold transition ${
               activeCategory === "all"
                 ? "bg-slate-900 text-white shadow-sm"
                 : "border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
@@ -330,7 +330,7 @@ export function ConversationFeed({
               <button
                 type="button"
                 key={category.id}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold ring-1 ring-inset transition ${
+                className={`cursor-pointer inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold ring-1 ring-inset transition ${
                   active
                     ? category.chip
                     : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50"
@@ -400,7 +400,7 @@ export function ConversationFeed({
                   </div>
                   <button
                     type="button"
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
+                    className={`cursor-pointer inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${
                       isSelected
                         ? "bg-emerald-50 text-emerald-800"
                         : "bg-emerald-800 text-white shadow-sm hover:bg-emerald-900"
@@ -458,7 +458,7 @@ export function ConversationFeed({
               </p>
               <button
                 type="button"
-                className="mt-4 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                className="cursor-pointer mt-4 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
                 onClick={() => {
                   setSearch("");
                   setActiveCategory("all");
@@ -500,7 +500,7 @@ export function ConversationFeed({
             type="button"
             onClick={() => setCreatePostOpen(false)}
             aria-label="Close create post form"
-            className="grid size-9 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            className="cursor-pointer grid size-9 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
           >
             <X size={18} />
           </button>
@@ -582,13 +582,13 @@ export function ConversationFeed({
             <button
               type="button"
               onClick={() => setCreatePostOpen(false)}
-              className="rounded-lg px-3.5 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
+              className="cursor-pointer rounded-lg px-3.5 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-2 rounded-lg bg-emerald-800 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-900"
+              className="cursor-pointer inline-flex items-center gap-2 rounded-lg bg-emerald-800 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-900"
             >
               <Plus size={14} />
               Add to feed

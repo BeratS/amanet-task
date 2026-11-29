@@ -210,7 +210,7 @@ export function ChatAssistant({
           type="button"
           onClick={() => setAssistantOpen(true)}
           aria-label="Open Amanet AI chat"
-          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2.5 rounded-full bg-emerald-800 px-4 py-3.5 text-sm font-semibold text-white shadow-xl shadow-emerald-950/20 transition hover:-translate-y-0.5 hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 sm:bottom-7 sm:right-7"
+          className="cursor-pointer fixed bottom-5 right-5 z-40 inline-flex items-center gap-2.5 rounded-full bg-emerald-800 px-4 py-3.5 text-sm font-semibold text-white shadow-xl shadow-emerald-950/20 transition hover:-translate-y-0.5 hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 sm:bottom-7 sm:right-7"
         >
           <span className="grid size-7 place-items-center rounded-full bg-white/15">
             <MessageCircle size={16} />
@@ -261,12 +261,12 @@ export function ChatAssistant({
                 setMessages([]);
                 setError("");
               }}
-              className="grid size-9 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+              className="cursor-pointer grid size-9 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Trash2 size={16} />
             </button>
             <button
-              className="grid size-9 shrink-0 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+              className="cursor-pointer grid size-9 shrink-0 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
               type="button"
               aria-label="Close Amanet AI chat"
               onClick={() => setAssistantOpen(false)}
@@ -390,7 +390,7 @@ export function ChatAssistant({
                             <button
                               type="button"
                               onClick={() => void copyLatestResponse()}
-                              className="inline-flex items-center gap-1.5 text-[10px] font-medium text-slate-500 transition hover:text-emerald-800"
+                              className="cursor-pointer inline-flex items-center gap-1.5 text-[10px] font-medium text-slate-500 transition hover:text-emerald-800"
                             >
                               {copied ? <Check size={12} /> : <Copy size={12} />}
                               {copied ? "Copied" : "Copy"}
@@ -399,7 +399,7 @@ export function ChatAssistant({
                               type="button"
                               onClick={regenerateResponse}
                               disabled={isLoading}
-                              className="inline-flex items-center gap-1.5 text-[10px] font-medium text-slate-500 transition hover:text-emerald-800 disabled:opacity-50"
+                              className="cursor-pointer disabled:cursor-not-allowed inline-flex items-center gap-1.5 text-[10px] font-medium text-slate-500 transition hover:text-emerald-800 disabled:opacity-50"
                             >
                               <RefreshCw size={12} />
                               Regenerate
@@ -428,7 +428,7 @@ export function ChatAssistant({
                     <span className="flex-1">{error}</span>
                     <button
                       type="button"
-                      className="font-semibold underline underline-offset-2"
+                      className="cursor-pointer font-semibold underline underline-offset-2"
                       onClick={() =>
                         void getAssistantReply(
                           conversation,
@@ -451,7 +451,7 @@ export function ChatAssistant({
           <div className="border-t border-slate-200 bg-white px-4 pb-3 pt-3 sm:px-5">
             {messages.length === 0 && !isLoading && (
               <button
-                className="mb-3 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 py-3 text-xs font-semibold text-white transition hover:bg-emerald-900"
+                className="cursor-pointer mb-3 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 py-3 text-xs font-semibold text-white transition hover:bg-emerald-900"
                 type="button"
                 onClick={() =>
                   sendMessage(
@@ -473,7 +473,7 @@ export function ChatAssistant({
                 {suggestedPrompts.map((prompt) => (
                   <button
                     type="button"
-                    className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-2 text-[10px] font-medium text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900 disabled:opacity-50"
+                    className="cursor-pointer disabled:cursor-not-allowed shrink-0 rounded-full border border-slate-200 bg-white px-3 py-2 text-[10px] font-medium text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900 disabled:opacity-50"
                     key={prompt}
                     disabled={isLoading}
                     onClick={() => sendMessage(undefined, prompt)}
@@ -503,7 +503,7 @@ export function ChatAssistant({
                 </span>
                 <button
                   type="submit"
-                  className="grid size-9 place-items-center rounded-lg bg-emerald-800 text-white transition hover:bg-emerald-900 disabled:cursor-not-allowed disabled:bg-slate-300"
+                  className="cursor-pointer grid size-9 place-items-center rounded-lg bg-emerald-800 text-white transition hover:bg-emerald-900 disabled:cursor-not-allowed disabled:bg-slate-300"
                   aria-label="Send message"
                   disabled={!input.trim() || isLoading}
                 >

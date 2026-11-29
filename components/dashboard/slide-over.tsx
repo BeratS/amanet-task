@@ -33,7 +33,7 @@ export function SlideOver({
         disabled={!open}
         aria-label={`Close ${label}`}
         onClick={onClose}
-        className={`absolute inset-0 bg-slate-950/35 backdrop-blur-[2px] transition-opacity duration-300 motion-reduce:transition-none ${
+        className={`cursor-pointer disabled:cursor-not-allowed absolute inset-0 bg-slate-950/35 backdrop-blur-[2px] transition-opacity duration-300 motion-reduce:transition-none ${
           open ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
       />

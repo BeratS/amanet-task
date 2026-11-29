@@ -67,7 +67,7 @@ function AccountMenuContent() {
         <button
           type="button"
           onClick={() => setAccountMenuOpen((open) => !open)}
-          className="inline-flex items-center gap-2 rounded-full p-1.5 pr-2 text-slate-600 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+          className="cursor-pointer inline-flex items-center gap-2 rounded-full p-1.5 pr-2 text-slate-600 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
           aria-label="Open account menu"
           aria-haspopup="menu"
           aria-expanded={accountMenuOpen}
@@ -95,7 +95,7 @@ function AccountMenuContent() {
             <button
               type="button"
               role="menuitem"
-              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+              className="cursor-pointer flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-50"
               onClick={() => {
                 setSettingsName(displayName);
                 setSettingsOpen(true);
@@ -117,7 +117,7 @@ function AccountMenuContent() {
             <button
               type="button"
               role="menuitem"
-              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+              className="cursor-pointer flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-rose-700 transition hover:bg-rose-50"
               onClick={() => {
                 setAccountMenuOpen(false);
                 add({
@@ -138,7 +138,7 @@ function AccountMenuContent() {
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
           <button
             type="button"
-            className="absolute inset-0 bg-slate-950/35 backdrop-blur-[2px]"
+            className="cursor-pointer absolute inset-0 bg-slate-950/35 backdrop-blur-[2px]"
             aria-label="Close user settings"
             onClick={() => setSettingsOpen(false)}
           />
@@ -164,7 +164,7 @@ function AccountMenuContent() {
                 type="button"
                 aria-label="Close user settings"
                 onClick={() => setSettingsOpen(false)}
-                className="grid size-8 shrink-0 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100"
+                className="cursor-pointer grid size-8 shrink-0 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100"
               >
                 <X size={17} />
               </button>
@@ -211,14 +211,14 @@ function AccountMenuContent() {
                 <button
                   type="button"
                   onClick={() => setSettingsOpen(false)}
-                  className="rounded-lg border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+                  className="cursor-pointer rounded-lg border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={!settingsName.trim()}
-                  className="rounded-lg bg-emerald-800 px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="cursor-pointer rounded-lg bg-emerald-800 px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Save changes
                 </button>
@@ -242,7 +242,7 @@ function AccountMenuContent() {
                 <Toast.Description className="flex-1 text-xs leading-5 text-slate-700" />
                 <Toast.Close
                   aria-label="Dismiss sign-out notice"
-                  className="grid size-6 shrink-0 place-items-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  className="cursor-pointer grid size-6 shrink-0 place-items-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                 >
                   <X size={14} aria-hidden="true" />
                 </Toast.Close>
