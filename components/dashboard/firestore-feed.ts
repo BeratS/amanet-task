@@ -79,10 +79,12 @@ export function threadKey(conversationId: string, parentId: string | null = null
   return parentId ? `${conversationId}/${parentId}` : conversationId;
 }
 
-export async function savePost(post: Post) {
+export async function savePost(post: Omit<Post, "author">) {
   const { user, posts } = await getFeed();
   if (!user) throw new Error("Sign in to create a post.");
-  await addDoc(posts, { ...post, authorId: user.uid, createdAt: serverTimestamp() });
+  const author = user.displayName?.trim() ?? "";
+  if (author.length < 2 || author.length > 60) throw new Error("Set a display name before posting.");
+  await addDoc(posts, { ...post, author, authorId: user.uid, createdAt: serverTimestamp() });
 }
 
 export async function saveComment(conversationId: string, text: string, parentId: string | null = null) {

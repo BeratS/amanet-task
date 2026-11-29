@@ -9,11 +9,13 @@ import {
   X,
 } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { getAuth } from "firebase/auth";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { getFirebaseApp } from "@/lib/firebase-client";
 import {
   categories,
   categoryTones,
@@ -27,11 +29,6 @@ import { SlideOver } from "./slide-over";
 import { matchTopics, parseTopics } from "./topic-search";
 
 const createPostSchema = z.object({
-  author: z
-    .string()
-    .trim()
-    .min(2, "Enter a name with at least 2 characters.")
-    .max(60, "Name must be 60 characters or fewer."),
   category: z.enum(["baby", "home", "bereavement", "business"]),
   text: z
     .string()
@@ -238,6 +235,8 @@ export function ConversationFeed({
     Record<string, ConversationComment[]>
   >({});
   const [createPostOpen, setCreatePostOpen] = useState(false);
+  const [postAuthor, setPostAuthor] = useState("");
+  const hasPostAuthor = postAuthor.length >= 2 && postAuthor.length <= 60;
   const [feedError, setFeedError] = useState(false);
   const [feedAttempt, setFeedAttempt] = useState(0);
 
@@ -264,7 +263,6 @@ export function ConversationFeed({
   const createPostForm = useForm<CreatePostValues>({
     resolver: zodResolver(createPostSchema),
     defaultValues: {
-      author: "",
       category: "baby",
       text: "",
     },
@@ -282,11 +280,17 @@ export function ConversationFeed({
   [activeCategory, topics, userPosts]);
 
   function startPost() {
-    if (signedIn) setCreatePostOpen(true);
-    else router.push("/login");
+    if (!signedIn) {
+      router.push("/login");
+      return;
+    }
+
+    setPostAuthor(getAuth(getFirebaseApp()).currentUser?.displayName?.trim() ?? "");
+    setCreatePostOpen(true);
   }
 
   async function addPost(values: CreatePostValues) {
+    if (!hasPostAuthor) return;
     try {
       await savePost(values);
     } catch {
@@ -607,18 +611,16 @@ export function ConversationFeed({
 
             <label className="block">
               <span className="mb-1.5 block text-xs font-semibold text-slate-700">
-                Author name
+                Full name
               </span>
               <input
-                {...createPostForm.register("author")}
-                autoComplete="name"
-                placeholder="e.g. Jamie Lee"
-                aria-invalid={Boolean(createPostForm.formState.errors.author)}
-                className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-50"
+                value={postAuthor}
+                readOnly
+                className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
               />
-              {createPostForm.formState.errors.author && (
+              {!hasPostAuthor && (
                 <span role="alert" className="mt-1 block text-[11px] text-rose-700">
-                  {createPostForm.formState.errors.author.message}
+                  Set a display name between 2 and 60 characters in User settings before posting.
                 </span>
               )}
             </label>
@@ -679,7 +681,7 @@ export function ConversationFeed({
             </button>
             <button
               type="submit"
-              disabled={createPostForm.formState.isSubmitting}
+              disabled={!hasPostAuthor || createPostForm.formState.isSubmitting}
               className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 inline-flex items-center gap-2 rounded-lg bg-emerald-800 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-900"
             >
               <Plus size={14} />
