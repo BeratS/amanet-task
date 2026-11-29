@@ -11,7 +11,7 @@ import { categories, type Conversation } from "./data";
 import { FutureIdeas } from "./future-ideas";
 import { ServiceSidebar } from "./service-sidebar";
 
-export function Dashboard() {
+export function Dashboard({ signedIn }: { signedIn: boolean }) {
   const [selectedConversation, setSelectedConversation] =
     useState<Conversation | null>(null);
   const [selectionVersion, setSelectionVersion] = useState(0);
@@ -125,16 +125,19 @@ export function Dashboard() {
         <div className="grid items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8">
           <ServiceSidebar />
           <ConversationFeed
+            signedIn={signedIn}
             selectedConversationId={selectedConversation?.id ?? null}
             onSelectConversation={handleSelectConversation}
           />
         </div>
       </div>
 
-      <ChatAssistant
-        conversation={selectedConversation}
-        selectionVersion={selectionVersion}
-      />
+      {signedIn && (
+        <ChatAssistant
+          conversation={selectedConversation}
+          selectionVersion={selectionVersion}
+        />
+      )}
       <FutureIdeas />
       <footer className="border-t border-slate-200/80 bg-white/70 px-4 py-4 text-center text-[10px] text-slate-400">
         Amanet Insurance Service{" "}

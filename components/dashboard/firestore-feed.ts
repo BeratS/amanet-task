@@ -24,8 +24,8 @@ async function getFeed() {
   const app = getFirebaseApp();
   const auth = getAuth(app);
   await auth.authStateReady();
-  const user = auth.currentUser;
-  if (!user || user.isAnonymous) throw new Error("Sign in to access the shared feed.");
+  const currentUser = auth.currentUser;
+  const user = currentUser?.isAnonymous ? null : currentUser;
   const db = getFirestore(app);
   return {
     user,
@@ -60,7 +60,7 @@ export async function subscribeToFeed(
     for (const doc of snapshot.docs) {
       const { conversationId, parentId, authorId, authorName, text, createdAt } = doc.data();
       const key = threadKey(conversationId, parentId);
-      const isOwn = authorId === user.uid;
+      const isOwn = user !== null && authorId === user.uid;
       const name = typeof authorName === "string" ? authorName.trim() : "";
       (grouped[key] ??= []).push({
         id: doc.id,
@@ -81,11 +81,13 @@ export function threadKey(conversationId: string, parentId: string | null = null
 
 export async function savePost(post: Post) {
   const { user, posts } = await getFeed();
+  if (!user) throw new Error("Sign in to create a post.");
   await addDoc(posts, { ...post, authorId: user.uid, createdAt: serverTimestamp() });
 }
 
 export async function saveComment(conversationId: string, text: string, parentId: string | null = null) {
   const { user, messages } = await getFeed();
+  if (!user) throw new Error("Sign in to comment or reply.");
   const { claims } = await user.getIdTokenResult();
   const name = claims.name;
   const message = { conversationId, parentId, text, authorId: user.uid, createdAt: serverTimestamp() };

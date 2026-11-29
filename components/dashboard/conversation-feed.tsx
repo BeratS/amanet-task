@@ -9,6 +9,8 @@ import {
   X,
 } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -40,6 +42,7 @@ const createPostSchema = z.object({
 type CreatePostValues = z.infer<typeof createPostSchema>;
 
 type ConversationFeedProps = {
+  signedIn: boolean;
   selectedConversationId: string | null;
   onSelectConversation: (conversation: Conversation) => void;
 };
@@ -172,22 +175,28 @@ function CommentThread({
 }: {
   comment: ConversationComment;
   replies: ConversationComment[];
-  onReply: (text: string) => Promise<void>;
+  onReply?: (text: string) => Promise<void>;
 }) {
   const [replyOpen, setReplyOpen] = useState(false);
 
   return (
     <li>
       <CommentBody comment={comment} />
-      <button
-        type="button"
-        aria-expanded={replyOpen}
-        onClick={() => setReplyOpen((open) => !open)}
-        className="cursor-pointer mt-1 ml-10 block rounded px-1 py-0.5 text-xs font-semibold text-emerald-800 hover:underline"
-      >
-        {replyOpen ? "Cancel reply" : "Reply"}
-      </button>
-      {replyOpen && (
+      {onReply ? (
+        <button
+          type="button"
+          aria-expanded={replyOpen}
+          onClick={() => setReplyOpen((open) => !open)}
+          className="cursor-pointer mt-1 ml-10 block rounded px-1 py-0.5 text-xs font-semibold text-emerald-800 hover:underline"
+        >
+          {replyOpen ? "Cancel reply" : "Reply"}
+        </button>
+      ) : (
+        <Link href="/login" className="mt-1 ml-10 inline-block px-1 py-0.5 text-xs font-semibold text-emerald-800 hover:underline">
+          Sign in to reply
+        </Link>
+      )}
+      {replyOpen && onReply && (
         <div className="ml-4 border-l-2 border-slate-200 pl-3 sm:ml-10">
           <CommentForm
             label={`Reply to ${comment.author}`}
@@ -214,9 +223,11 @@ function CommentThread({
 }
 
 export function ConversationFeed({
+  signedIn,
   selectedConversationId,
   onSelectConversation,
 }: ConversationFeedProps) {
+  const router = useRouter();
   const [activeCategory, setActiveCategory] = useState<CategoryId | "all">(
     "all",
   );
@@ -277,6 +288,11 @@ export function ConversationFeed({
     });
   }, [activeCategory, search, userPosts]);
 
+  function startPost() {
+    if (signedIn) setCreatePostOpen(true);
+    else router.push("/login");
+  }
+
   async function addPost(values: CreatePostValues) {
     try {
       await savePost(values);
@@ -331,7 +347,7 @@ export function ConversationFeed({
             </label>
             <button
               type="button"
-              onClick={() => setCreatePostOpen(true)}
+              onClick={startPost}
               className="cursor-pointer inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-800 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
             >
               <Plus size={15} />
@@ -451,14 +467,14 @@ export function ConversationFeed({
                         ? "bg-emerald-50 text-emerald-800"
                         : "bg-emerald-800 text-white shadow-sm hover:bg-emerald-900"
                     }`}
-                    onClick={() => onSelectConversation(conversation)}
+                    onClick={() => signedIn ? onSelectConversation(conversation) : router.push("/login")}
                   >
                     {isSelected ? (
                       <Check size={14} />
                     ) : (
                       <Sparkles size={14} />
                     )}
-                    {isSelected ? "Chat open" : "Chat with AI"}
+                    {isSelected ? "Chat open" : signedIn ? "Chat with AI" : "Sign in to chat"}
                   </button>
                 </div>
                 <div className="mt-4 border-t border-slate-100 pt-3">
@@ -473,7 +489,7 @@ export function ConversationFeed({
                             key={comment.id}
                             comment={comment}
                             replies={commentsByParentId[threadKey(conversation.id, comment.id)] ?? []}
-                            onReply={(text) => saveComment(conversation.id, text, comment.id)}
+                            onReply={signedIn ? (text) => saveComment(conversation.id, text, comment.id) : undefined}
                           />
                         ))}
                       </ul>
@@ -481,11 +497,17 @@ export function ConversationFeed({
                       <p className="mt-2 text-xs text-slate-500">No comments yet.</p>
                     )}
                   </div>
-                  <CommentForm
-                    label={`Comment on ${conversation.author}'s post`}
-                    submitLabel="Add comment"
-                    onSubmit={(text) => saveComment(conversation.id, text)}
-                  />
+                  {signedIn ? (
+                    <CommentForm
+                      label={`Comment on ${conversation.author}'s post`}
+                      submitLabel="Add comment"
+                      onSubmit={(text) => saveComment(conversation.id, text)}
+                    />
+                  ) : (
+                    <Link href="/login" className="mt-3 inline-block text-xs font-semibold text-emerald-800 hover:underline">
+                      Sign in to comment
+                    </Link>
+                  )}
                 </div>
               </article>
             );
@@ -515,7 +537,7 @@ export function ConversationFeed({
                 className="cursor-pointer mt-4 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
                 onClick={() => {
                   if (!userPosts.length) {
-                    setCreatePostOpen(true);
+                    startPost();
                     return;
                   }
                   setSearch("");

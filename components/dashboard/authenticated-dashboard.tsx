@@ -1,35 +1,26 @@
 "use client";
 
 import { getAuth, onAuthStateChanged } from "firebase/auth";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getFirebaseApp } from "@/lib/firebase-client";
 import { Dashboard } from "./dashboard";
 
 export function AuthenticatedDashboard() {
-  const router = useRouter();
-  const [accountId, setAccountId] = useState<string | null>(null);
+  const [accountId, setAccountId] = useState<string | null | undefined>(undefined);
 
   useEffect(() => {
-    function redirectToLogin() {
-      setAccountId(null);
-      router.replace("/login");
-    }
-
     try {
       return onAuthStateChanged(getAuth(getFirebaseApp()), (user) => {
-        if (user && !user.isAnonymous) {
-          setAccountId(user.uid);
-        } else {
-          redirectToLogin();
-        }
-      }, redirectToLogin);
+        setAccountId(user && !user.isAnonymous ? user.uid : null);
+      }, () => setAccountId(null));
     } catch {
-      redirectToLogin();
+      queueMicrotask(() => setAccountId(null));
     }
-  }, [router]);
+  }, []);
 
-  if (accountId) return <Dashboard key={accountId} />;
+  if (accountId !== undefined) {
+    return <Dashboard key={accountId ?? "guest"} signedIn={accountId !== null} />;
+  }
 
   return (
     <main className="grid min-h-screen place-items-center bg-[#f7f8f6] px-4">
