@@ -1,5 +1,5 @@
-import { Dashboard } from "@/components/dashboard/dashboard";
+import { AuthenticatedDashboard } from "@/components/dashboard/authenticated-dashboard";
 
 export default function HomePage() {
-  return <Dashboard />;
+  return <AuthenticatedDashboard />;
 }

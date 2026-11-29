@@ -121,13 +121,6 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               Amanet <span className="font-medium text-slate-500">Insurance Service</span>
             </span>
           </Link>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-slate-500 transition hover:bg-white hover:text-slate-800"
-          >
-            <ArrowLeft size={14} />
-            Back to dashboard
-          </Link>
         </header>
 
         <div className="grid flex-1 items-center gap-10 py-10 lg:grid-cols-[1fr_440px] lg:gap-16">

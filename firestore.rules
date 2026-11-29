@@ -32,7 +32,10 @@ service cloud.firestore {
     match /conversationMessages/{messageId} {
       allow read: if request.auth != null;
       allow create: if ownsNewDocument(request.resource.data)
-        && request.resource.data.keys().hasOnly(['conversationId', 'parentId', 'text', 'authorId', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['conversationId', 'parentId', 'text', 'authorId', 'authorName', 'createdAt'])
+        && (!('authorName' in request.resource.data)
+          || (validText(request.resource.data.authorName, 1, 60)
+            && request.resource.data.authorName == request.auth.token.get('name', null)))
         && validText(request.resource.data.text, 1, 1200)
         && request.resource.data.conversationId is string
         && request.resource.data.conversationId.matches('^[A-Za-z0-9-]{1,64}$')

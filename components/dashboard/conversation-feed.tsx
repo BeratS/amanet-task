@@ -109,7 +109,7 @@ function CommentForm({
 }
 
 function CommentBody({ comment }: { comment: ConversationComment }) {
-  const isOwn = comment.author === "You";
+  const { isOwn } = comment;
   const initials = comment.author
     .trim()
     .split(/\s+/)

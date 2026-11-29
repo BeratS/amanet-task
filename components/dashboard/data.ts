@@ -11,6 +11,7 @@ export type CategoryId = "baby" | "home" | "bereavement" | "business";
 export type ConversationComment = {
   id: string;
   author: string;
+  isOwn: boolean;
   text: string;
 };
 

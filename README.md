@@ -35,9 +35,9 @@ messages anyone, and reminds users that every response needs human review.
 
 Firestore stores the shared posts, comments, and single-level replies. The feed
 starts empty on a new database. It uses the Firebase web configuration in
-`.env` locally and `apphosting.yaml` on App Hosting. The Firebase project must
-have anonymous sign-in enabled and the Firestore rules in this repository
-published for guests to use the shared feed.
+`.env` locally and `apphosting.yaml` on App Hosting. Dashboard visitors must
+sign in with a Firebase account. The shared feed uses the Firestore rules in
+this repository.
 
 The service links open Markdown guides from `services/`.
 

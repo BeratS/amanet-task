@@ -1,4 +1,5 @@
-import { getAuth, signInAnonymously } from "firebase/auth";
+import { FirebaseError } from "firebase/app";
+import { getAuth } from "firebase/auth";
 import {
   addDoc, collection, getFirestore, onSnapshot, orderBy, query, serverTimestamp,
   type Timestamp,
@@ -15,18 +16,15 @@ const avatars: Record<CategoryId, string> = {
   business: "bg-sky-100 text-sky-700",
 };
 
-let guestSignIn: Promise<string> | undefined;
-
 async function getFeed() {
   const app = getFirebaseApp();
   const auth = getAuth(app);
   await auth.authStateReady();
-  const uid = auth.currentUser?.uid ?? await (guestSignIn ??= signInAnonymously(auth)
-    .then(({ user }) => user.uid)
-    .finally(() => { guestSignIn = undefined; }));
+  const user = auth.currentUser;
+  if (!user || user.isAnonymous) throw new Error("Sign in to access the shared feed.");
   const db = getFirestore(app);
   return {
-    uid,
+    user,
     posts: collection(db, "conversationPosts"),
     messages: collection(db, "conversationMessages"),
   };
@@ -37,7 +35,7 @@ export async function subscribeToFeed(
   onComments: (comments: Record<string, ConversationComment[]>) => void,
   onError: (error: Error) => void,
 ) {
-  const { uid, posts, messages } = await getFeed();
+  const { user, posts, messages } = await getFeed();
   const stopPosts = onSnapshot(query(posts, orderBy("createdAt", "desc")), (snapshot) => {
     onPosts(snapshot.docs.map((doc) => {
       const { author, category, text, createdAt } = doc.data() as Post & { createdAt: Timestamp | null };
@@ -57,9 +55,16 @@ export async function subscribeToFeed(
   const stopMessages = onSnapshot(query(messages, orderBy("createdAt")), (snapshot) => {
     const grouped: Record<string, ConversationComment[]> = Object.create(null);
     for (const doc of snapshot.docs) {
-      const { conversationId, parentId, authorId, text } = doc.data();
+      const { conversationId, parentId, authorId, authorName, text } = doc.data();
       const key = threadKey(conversationId, parentId);
-      (grouped[key] ??= []).push({ id: doc.id, author: authorId === uid ? "You" : "Guest", text });
+      const isOwn = authorId === user.uid;
+      const name = typeof authorName === "string" ? authorName.trim() : "";
+      (grouped[key] ??= []).push({
+        id: doc.id,
+        author: isOwn ? "You" : name || "Name unavailable",
+        isOwn,
+        text,
+      });
     }
     onComments(grouped);
   }, onError);
@@ -71,11 +76,23 @@ export function threadKey(conversationId: string, parentId: string | null = null
 }
 
 export async function savePost(post: Post) {
-  const { uid, posts } = await getFeed();
-  await addDoc(posts, { ...post, authorId: uid, createdAt: serverTimestamp() });
+  const { user, posts } = await getFeed();
+  await addDoc(posts, { ...post, authorId: user.uid, createdAt: serverTimestamp() });
 }
 
 export async function saveComment(conversationId: string, text: string, parentId: string | null = null) {
-  const { uid, messages } = await getFeed();
-  await addDoc(messages, { conversationId, parentId, text, authorId: uid, createdAt: serverTimestamp() });
+  const { user, messages } = await getFeed();
+  const { claims } = await user.getIdTokenResult();
+  const name = claims.name;
+  const message = { conversationId, parentId, text, authorId: user.uid, createdAt: serverTimestamp() };
+  if (typeof name === "string" && name.trim() && name.length <= 60) {
+    try {
+      await addDoc(messages, { ...message, authorName: name });
+      return;
+    } catch (error) {
+      // Older deployed rules may still reject the optional name field.
+      if (!(error instanceof FirebaseError) || error.code !== "permission-denied") throw error;
+    }
+  }
+  await addDoc(messages, message);
 }
