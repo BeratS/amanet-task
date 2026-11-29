@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+export const minPostLength = 10;
 export const maxPostLength = 1200;
 
 export const createPostSchema = z.object({
@@ -7,7 +8,7 @@ export const createPostSchema = z.object({
   text: z
     .string()
     .trim()
-    .min(20, "Add at least 20 characters to the post.")
+    .min(minPostLength, `Add at least ${minPostLength} characters to the post.`)
     .max(maxPostLength, "Post must be 1,200 characters or fewer."),
 });
 

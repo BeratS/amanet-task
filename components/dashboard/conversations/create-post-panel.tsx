@@ -81,10 +81,7 @@ export function CreatePostPanel({ open, postAuthor, onClose, onCreated }: Create
         className="flex flex-1 flex-col"
       >
         <div className="flex-1 space-y-5 px-5 py-6 sm:px-7">
-          <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[11px] leading-5 text-amber-900">
-            Posts are visible to everyone using the shared feed.
-          </p>
-
+     
           <label className="block">
             <span className="mb-1.5 block text-xs font-semibold text-slate-700">
               Full name

@@ -4,6 +4,7 @@ import { categoryTones, getCategory, type Conversation, type ConversationComment
 import { CommentForm, CommentThread } from "./conversation-comments";
 import { threadKey } from "./firestore-feed";
 import { PostedTime } from "./posted-time";
+import { PostText } from "./post-text";
 import type { matchTopics } from "./topic-search";
 
 type ConversationCardProps = {
@@ -11,6 +12,8 @@ type ConversationCardProps = {
   matches: ReturnType<typeof matchTopics>;
   commentsByParentId: Record<string, ConversationComment[]>;
   isSelected: boolean;
+  activeTopic: string;
+  onSelectHashtag: (tag: string) => void;
   onDraft: () => void;
   onComment?: (text: string, parentId?: string) => Promise<void>;
 };
@@ -20,6 +23,8 @@ export function ConversationCard({
   matches,
   commentsByParentId,
   isSelected,
+  activeTopic,
+  onSelectHashtag,
   onDraft,
   onComment,
 }: ConversationCardProps) {
@@ -59,14 +64,12 @@ export function ConversationCard({
         </div>
       </div>
 
-      <p className="my-4 text-[13px] leading-[1.75] text-slate-600">
-        {conversation.text}
-      </p>
+      <PostText text={conversation.text} activeTopic={activeTopic} onSelectHashtag={onSelectHashtag} />
 
       {matches.length > 0 && (
         <ul aria-label="Matched topics" className="mb-3 flex flex-wrap gap-1.5">
           {matches.map(({ label, normalized }) => (
-            <li key={normalized} className="max-w-full rounded-md bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-800 [overflow-wrap:anywhere]">
+            <li key={normalized} className="max-w-full rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600 [overflow-wrap:anywhere]">
               {label}
             </li>
           ))}

@@ -42,7 +42,7 @@ service cloud.firestore {
       allow create: if ownsNewDocument(request.resource.data)
         && request.resource.data.keys().hasOnly(['author', 'authorId', 'category', 'text', 'createdAt'])
         && validText(request.resource.data.author, 2, 60)
-        && validText(request.resource.data.text, 20, 1200)
+        && validText(request.resource.data.text, 10, 1200)
         && request.resource.data.category in ['baby', 'home', 'bereavement', 'business'];
     }
 

@@ -118,6 +118,11 @@ export function ConversationFeed({
               matches={matches}
               commentsByParentId={commentsByParentId}
               isSelected={selectedConversationId === conversation.id}
+              activeTopic={search.trim()}
+              onSelectHashtag={(tag) => {
+                setSearch((current) => current.trim().toLowerCase() === tag.toLowerCase() ? "" : tag);
+                setActiveCategory("all");
+              }}
               onDraft={() => signedIn ? onSelectConversation(conversation) : router.push("/login")}
               onComment={signedIn ? (text, parentId) => saveComment(conversation.id, text, parentId) : undefined}
             />

@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useController, useWatch, type UseFormReturn } from "react-hook-form";
 import { getCategory } from "../data";
 import { categoryHashtags } from "./category-hashtags";
-import { maxPostLength, type CreatePostValues } from "./post-form";
+import { maxPostLength, minPostLength, type CreatePostValues } from "./post-form";
 
 function activeHashtag(text: string, cursor: number) {
   const prefix = text.slice(0, cursor).match(/(?:^|\s)(#[\p{L}\p{N}_]*)$/u)?.[1];
@@ -79,7 +79,7 @@ export function PostContentFields({ form }: { form: UseFormReturn<CreatePostValu
             setPostCursor(event.currentTarget.selectionStart);
           }}
           onSelect={(event) => setPostCursor(event.currentTarget.selectionStart)}
-          rows={7}
+          rows={6}
           maxLength={maxPostLength}
           placeholder="Write the conversation you'd like to add..."
           aria-invalid={Boolean(form.formState.errors.text)}
@@ -92,7 +92,7 @@ export function PostContentFields({ form }: { form: UseFormReturn<CreatePostValu
             </span>
           ) : (
             <span className="text-[11px] text-slate-400">
-              Keep it between 20 and 1,200 characters.
+              Keep it between {minPostLength} and 1,200 characters.
             </span>
           )}
         </div>
