@@ -1,5 +1,7 @@
 "use client";
 
+import { EventType } from "@tanstack/ai/client";
+import { useChat, type ConnectConnectionAdapter } from "@tanstack/ai-react";
 import {
   ArrowDownLeft,
   ArrowRight,
@@ -16,7 +18,7 @@ import {
   X,
 } from "lucide-react";
 import {
-  useCallback,
+  useId,
   useEffect,
   useRef,
   useState,
@@ -27,7 +29,6 @@ import {
   categoryTones,
   getCategory,
   suggestedPrompts,
-  type ChatMessage,
   type Conversation,
 } from "./data";
 import { makeDemoResponse } from "./demo-response";
@@ -38,110 +39,110 @@ type ChatAssistantProps = {
   selectionVersion: number;
 };
 
+function messageText(message: Parameters<ConnectConnectionAdapter["connect"]>[0][number]) {
+  if ("parts" in message) {
+    return message.parts.map((part) => part.type === "text" ? part.content : "").join("");
+  }
+  return typeof message.content === "string" ? message.content : "";
+}
+
 export function ChatAssistant({
   conversation,
   selectionVersion,
 }: ChatAssistantProps) {
   const [assistantOpen, setAssistantOpen] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
   const [mode, setMode] = useState<"demo" | "ai">("demo");
-  const [error, setError] = useState("");
+  const [copyError, setCopyError] = useState("");
   const [copied, setCopied] = useState(false);
-  const lastPrompt = useRef(
-    "Analyze this conversation and suggest a thoughtful reply.",
-  );
   const chatEndRef = useRef<HTMLDivElement>(null);
-  const requestSequence = useRef(0);
+  const startedSelection = useRef(0);
+  const regenerate = useRef(false);
+  const chatId = useId();
 
-  const getAssistantReply = useCallback(
-    async (
-      selectedConversation: Conversation,
-      prompt: string,
-      history: ChatMessage[],
-    ) => {
-      const requestId = ++requestSequence.current;
-      setIsLoading(true);
-      setError("");
+  const connection: ConnectConnectionAdapter = {
+    async *connect(messages, _data, signal, { threadId, runId }) {
+      if (!conversation) throw new Error("Select a conversation first.");
 
-      try {
-        const response = await fetch("/api/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            conversation: {
-              category: getCategory(selectedConversation.category).label,
-              author: selectedConversation.author,
-              text: selectedConversation.text,
-            },
-            prompt,
-            history: history.slice(-8),
-          }),
+      const history = messages.flatMap((message) =>
+        message.role === "user" || message.role === "assistant"
+          ? [{ role: message.role, content: messageText(message) }]
+          : [],
+      );
+      const latest = history.pop();
+      if (!latest || latest.role !== "user") return;
+
+      const prompt = regenerate.current
+        ? `Write a fresh version of the reply to this request: ${latest.content}`.slice(0, 2000)
+        : latest.content;
+      regenerate.current = false;
+
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal,
+        body: JSON.stringify({
+          conversation: {
+            category: getCategory(conversation.category).label,
+            author: conversation.author,
+            text: conversation.text,
+          },
+          prompt,
+          history: history.slice(-8),
+        }),
+      });
+
+      let reply: string;
+      if (response.status === 503) {
+        reply = makeDemoResponse(conversation, prompt);
+        signal?.throwIfAborted();
+        setMode("demo");
+      } else {
+        const result = await response.json().catch((error: unknown) => {
+          if (error instanceof SyntaxError) return null;
+          throw error;
         });
-
-        if (response.status === 503) {
-          if (requestId !== requestSequence.current) return;
-          setMode("demo");
-          setMessages((current) => [
-            ...current,
-            {
-              role: "assistant",
-              content: makeDemoResponse(selectedConversation, prompt),
-            },
-          ]);
-          return;
+        if (!response.ok || typeof result?.reply !== "string" || !result.reply.trim()) {
+          throw new Error(result?.error || "The assistant could not respond.");
         }
-
-        if (!response.ok) {
-          const result = (await response.json()) as { error?: string };
-          throw new Error(result.error || "The assistant could not respond.");
-        }
-
-        const result = (await response.json()) as {
-          reply: string;
-          mode: "ai";
-        };
-        if (requestId !== requestSequence.current) return;
-        setMode(result.mode);
-        setMessages((current) => [
-          ...current,
-          { role: "assistant", content: result.reply },
-        ]);
-      } catch (requestError) {
-        if (requestId === requestSequence.current) {
-          setError(
-            requestError instanceof Error
-              ? requestError.message
-              : "Something went wrong. Please try again.",
-          );
-        }
-      } finally {
-        if (requestId === requestSequence.current) setIsLoading(false);
+        signal?.throwIfAborted();
+        reply = result.reply;
+        setMode("ai");
       }
+
+      const messageId = crypto.randomUUID();
+      yield { type: EventType.RUN_STARTED, threadId, runId };
+      yield { type: EventType.TEXT_MESSAGE_START, messageId, role: "assistant" };
+      yield { type: EventType.TEXT_MESSAGE_CONTENT, messageId, delta: reply };
+      yield { type: EventType.TEXT_MESSAGE_END, messageId };
+      yield { type: EventType.RUN_FINISHED, threadId, runId, finishReason: "stop" };
     },
-    [],
-  );
+  };
+
+  const {
+    messages,
+    isLoading,
+    error: chatError,
+    sendMessage: sendChatMessage,
+    reload,
+    clear,
+  } = useChat({ connection, threadId: `${chatId}-${selectionVersion}` });
+  const error = copyError || chatError?.message;
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [messages, isLoading, assistantOpen]);
 
   useEffect(() => {
-    if (!conversation || selectionVersion === 0) return;
+    if (!conversation || selectionVersion === 0 || startedSelection.current === selectionVersion) return;
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    startedSelection.current = selectionVersion;
     setAssistantOpen(true);
-    setMessages([{ role: "user", content: "Help me respond thoughtfully" }]);
     setInput("");
-    setError("");
-    lastPrompt.current = "Analyze this conversation and suggest a thoughtful reply.";
-    void getAssistantReply(
-      conversation,
-      "Analyze this conversation and suggest a thoughtful, empathetic reply. Keep the response focused on the relevant life insurance context, without pressure.",
-      [],
-    );
-  }, [conversation, getAssistantReply, selectionVersion]);
+    setCopyError("");
+    regenerate.current = false;
+    void sendChatMessage("Help me respond thoughtfully");
+  }, [conversation, selectionVersion, sendChatMessage]);
 
   useEffect(() => {
     if (!assistantOpen) return;
@@ -159,22 +160,16 @@ export function ChatAssistant({
     const content = (prompt ?? input).trim();
     if (!content || !conversation || isLoading) return;
 
-    const previousMessages = messages;
-    lastPrompt.current = content;
-    setMessages((current) => [...current, { role: "user", content }]);
     setInput("");
-    void getAssistantReply(conversation, content, previousMessages);
+    setCopyError("");
+    void sendChatMessage(content);
   }
 
   function regenerateResponse() {
     if (!conversation || isLoading) return;
-    const history = messages.slice(0, -1);
-    setMessages(history);
-    void getAssistantReply(
-      conversation,
-      "Please provide a different wording for the previous response, following the user's request.",
-      history,
-    );
+    setCopyError("");
+    regenerate.current = true;
+    void reload();
   }
 
   async function copyLatestResponse() {
@@ -184,11 +179,11 @@ export function ChatAssistant({
     if (!latestResponse) return;
 
     try {
-      await navigator.clipboard.writeText(latestResponse.content);
+      await navigator.clipboard.writeText(messageText(latestResponse));
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
-      setError("Could not copy the response. Please select and copy it manually.");
+      setCopyError("Could not copy the response. Please select and copy it manually.");
     }
   }
 
@@ -258,8 +253,8 @@ export function ChatAssistant({
               title="Clear chat"
               disabled={messages.length === 0 || isLoading}
               onClick={() => {
-                setMessages([]);
-                setError("");
+                clear();
+                setCopyError("");
               }}
               className="cursor-pointer grid size-9 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
             >
@@ -364,7 +359,7 @@ export function ChatAssistant({
                       className={`flex items-start gap-2 ${
                         isUser ? "justify-end" : "justify-start"
                       }`}
-                      key={`${index}-${message.role}`}
+                      key={message.id}
                     >
                       {!isUser && (
                         <span className="mt-1 grid size-7 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-800">
@@ -384,7 +379,7 @@ export function ChatAssistant({
                             <span className="size-1.5 rounded-full bg-emerald-500" />
                           </div>
                         )}
-                        <p className="whitespace-pre-wrap">{message.content}</p>
+                        <p className="whitespace-pre-wrap">{messageText(message)}</p>
                         {isLatestAssistant && (
                           <div className="mt-3 flex items-center gap-3 border-t border-slate-100 pt-2.5">
                             <button
@@ -426,19 +421,15 @@ export function ChatAssistant({
                   >
                     <CircleHelp size={15} className="mt-0.5 shrink-0" />
                     <span className="flex-1">{error}</span>
-                    <button
-                      type="button"
-                      className="cursor-pointer font-semibold underline underline-offset-2"
-                      onClick={() =>
-                        void getAssistantReply(
-                          conversation,
-                          lastPrompt.current,
-                          messages.slice(0, -1),
-                        )
-                      }
-                    >
-                      Retry
-                    </button>
+                    {!copyError && (
+                      <button
+                        type="button"
+                        className="cursor-pointer font-semibold underline underline-offset-2"
+                        onClick={() => void reload()}
+                      >
+                        Retry
+                      </button>
+                    )}
                   </div>
                 )}
                 <div ref={chatEndRef} />

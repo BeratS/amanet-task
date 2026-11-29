@@ -11,6 +11,9 @@
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@hookform/resolvers": "^7.0.9",
+    "@tanstack/ai": "^1.8.0",
+    "@tanstack/ai-anthropic": "^1.2.1",
+    "@tanstack/ai-react": "^1.1.1",
     "lucide-react": "^1.83.0",
     "next": "16.4.6",
     "react": "19.3.0",
