@@ -1,6 +1,8 @@
 "use client";
 
 import { Popover } from "@base-ui/react/popover";
+import { getAuth } from "firebase/auth";
+import { getFirebaseApp } from "@/lib/firebase-client";
 import { EventType } from "@tanstack/ai/client";
 import { useChat, type ConnectConnectionAdapter } from "@tanstack/ai-react";
 import {
@@ -78,16 +80,18 @@ export function ChatAssistant({
         : latest.content;
       regenerate.current = false;
 
+      const auth = getAuth(getFirebaseApp());
+      await auth.authStateReady();
+      const token = await auth.currentUser?.getIdToken();
+      const headers = new Headers({ "Content-Type": "application/json" });
+      if (token) headers.set("Authorization", `Bearer ${token}`);
+
       const response = await fetch("/api/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         signal,
         body: JSON.stringify({
-          conversation: {
-            category: getCategory(conversation.category).label,
-            author: conversation.author,
-            text: conversation.text,
-          },
+          conversationId: conversation.id,
           prompt,
           history: history.slice(-8),
         }),
