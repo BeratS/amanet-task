@@ -9,7 +9,6 @@ import {
   Check,
   CircleHelp,
   Copy,
-  ExternalLink,
   MessageCircle,
   MoreHorizontal,
   RefreshCw,
@@ -314,17 +313,6 @@ export function ChatAssistant({
                     <ArrowDownLeft size={13} className="text-emerald-700" />
                     Conversation context
                   </div>
-                  {conversation.sourceUrl && (
-                    <a
-                      href={conversation.sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="Open sample conversation source"
-                      className="text-slate-400 transition hover:text-emerald-800"
-                    >
-                      <ExternalLink size={14} />
-                    </a>
-                  )}
                 </div>
                 <p className="mt-2 line-clamp-4 text-xs leading-5 text-slate-600">
                   “{conversation.text}”

@@ -117,7 +117,7 @@ export default async function ServicePage({ params }: ServicePageProps) {
                   A thoughtful next step, at your pace
                 </h2>
                 <p className="mt-1.5 max-w-lg text-xs leading-5 text-slate-600">
-                  Explore sample conversations and prepare a warm, human response. There is no pressure to start a sales conversation.
+                  Explore shared conversations and prepare a warm, human response. There is no pressure to start a sales conversation.
                 </p>
               </div>
               <Link

@@ -1,9 +1,8 @@
 # Amanet Insurance Service
 
 Amanet Insurance Service is a single-page conversation dashboard for exploring
-sample public conversations about four life events and preparing thoughtful,
+shared conversations about four life events and preparing thoughtful,
 human-reviewed responses.
-Conversation cards are fictional demo data, not live social media results.
 
 ## Run locally
 
@@ -34,20 +33,17 @@ messages anyone, and reminds users that every response needs human review.
 
 ## Conversation data
 
-The demo feed's conversation types and sample records live in
-`components/dashboard/data.ts`. The page route delegates to reusable dashboard
-components: the dashboard shell, service sidebar, conversation feed, account
-menu, and AI assistant. Replace the sample collection with an approved
-public-data provider when one is available; keep provider credentials
-server-side and preserve the human-review and no-auto-publishing safeguards.
+Firestore stores the shared posts, comments, and single-level replies. The feed
+starts empty on a new database. It uses the Firebase web configuration in
+`.env` locally and `apphosting.yaml` on App Hosting. The Firebase project must
+have anonymous sign-in enabled and the Firestore rules in this repository
+published for guests to use the shared feed.
 
-The service links open Markdown-backed pages from `services/`. New posts are
-added to the current browser session's demo feed only; they are not published
-to a social platform.
+The service links open Markdown guides from `services/`.
 
-## Sign-in and sign-up demo
+## Sign-in and sign-up
 
-The `/login` and `/signup` routes provide validated form examples only.
-Successful signup validation opens the `/welcome` onboarding preview.
-Authentication is not connected, and entered credentials are not transmitted
-or persisted. The account menu's Help Center links to `/help`.
+The `/login` and `/signup` routes use Firebase Authentication. Enable the
+Email/Password provider in the Firebase project. New accounts continue to
+`/welcome` and returning users go to the dashboard. Creating an account from
+a guest session keeps the same Firebase user ID.

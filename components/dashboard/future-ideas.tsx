@@ -52,7 +52,7 @@ export function FutureIdeas() {
 
         <p className="mt-5 border-t border-slate-100 pt-3 text-[10px] leading-5 text-slate-400">
           These are future ideas, not available features. This demo is currently
-          English-only and uses fictional sample conversations.
+          English-only.
         </p>
       </div>
     </section>

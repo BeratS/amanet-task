@@ -118,7 +118,7 @@ export function Dashboard() {
           </div>
           <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white/90 bg-white/80 px-3.5 py-2 text-xs font-medium text-slate-600 shadow-sm">
             <span className="size-2 rounded-full bg-amber-400" />
-            Demo posts · test exercise only
+            Shared feed
           </div>
         </section>
 

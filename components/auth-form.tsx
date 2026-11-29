@@ -1,17 +1,26 @@
 "use client";
 
+import { FirebaseError } from "firebase/app";
+import {
+  createUserWithEmailAndPassword,
+  EmailAuthProvider,
+  getAuth,
+  linkWithCredential,
+  signInWithEmailAndPassword,
+  updateProfile,
+} from "firebase/auth";
+import { getFirebaseApp } from "@/lib/firebase-client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, Heart, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 const authSchema = z.object({
   name: z.string().optional(),
   email: z.string().trim().email("Enter a valid email address."),
-  password: z.string().min(8, "Password must be at least 8 characters."),
+  password: z.string().min(1, "Enter your password."),
   confirmPassword: z.string().optional(),
 });
 
@@ -22,6 +31,13 @@ const signupSchema = authSchema.superRefine((values, context) => {
       path: ["name"],
       message: "Enter your name.",
     });
+  }
+
+  if (values.password.length < 8) {
+    context.addIssue({ code: "custom", path: ["password"], message: "Password must be at least 8 characters." });
+  }
+  if (values.name && values.name.trim().length > 60) {
+    context.addIssue({ code: "custom", path: ["name"], message: "Name must be 60 characters or fewer." });
   }
 
   if (!values.confirmPassword) {
@@ -42,7 +58,6 @@ const signupSchema = authSchema.superRefine((values, context) => {
 type AuthValues = z.infer<typeof authSchema>;
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
-  const [submitted, setSubmitted] = useState(false);
   const isSignup = mode === "signup";
   const router = useRouter();
   const form = useForm<AuthValues>({
@@ -55,12 +70,43 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     },
   });
 
-  function handleSubmit() {
-    if (isSignup) {
-      router.push("/welcome");
-      return;
+  async function handleSubmit(values: AuthValues) {
+    try {
+      const auth = getAuth(getFirebaseApp());
+      await auth.authStateReady();
+
+      if (!isSignup) {
+        await signInWithEmailAndPassword(auth, values.email, values.password);
+        router.replace("/");
+        return;
+      }
+
+      const guest = auth.currentUser;
+      const { user } = guest?.isAnonymous
+        ? await linkWithCredential(guest, EmailAuthProvider.credential(values.email, values.password))
+        : await createUserWithEmailAndPassword(auth, values.email, values.password);
+      try {
+        await updateProfile(user, { displayName: values.name?.trim() });
+      } catch {
+        // The account already exists. The name can be set from account settings.
+      }
+      router.replace("/welcome");
+    } catch (error) {
+      const code = error instanceof FirebaseError ? error.code : "";
+      const messages: Record<string, string> = {
+        "auth/invalid-credential": "Check your email and password and try again.",
+        "auth/user-not-found": "Check your email and password and try again.",
+        "auth/wrong-password": "Check your email and password and try again.",
+        "auth/email-already-in-use": "An account already uses this email. Try signing in.",
+        "auth/credential-already-in-use": "An account already uses this email. Try signing in.",
+        "auth/weak-password": "Choose a stronger password and try again.",
+        "auth/password-does-not-meet-requirements": "Choose a stronger password and try again.",
+        "auth/too-many-requests": "Too many attempts. Wait a moment and try again.",
+        "auth/network-request-failed": "Check your connection and try again.",
+        "auth/operation-not-allowed": "Email and password sign-in is unavailable right now.",
+      };
+      form.setError("root", { message: messages[code] || "Authentication is unavailable. Please try again." });
     }
-    setSubmitted(true);
   }
 
   return (
@@ -98,14 +144,6 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             <p className="mt-4 max-w-md text-sm leading-7 text-slate-600">
               Prepare for meaningful conversations about life insurance, with clear information and a no-pressure approach.
             </p>
-            <div className="mt-8 rounded-2xl border border-emerald-100 bg-white/80 p-5 shadow-sm">
-              <p className="text-sm font-semibold text-slate-800">
-                Private by design
-              </p>
-              <p className="mt-1 text-xs leading-5 text-slate-500">
-                This sign-in screen is a demo. Authentication is not connected, and credentials are not transmitted or stored.
-              </p>
-            </div>
           </section>
 
           <section className="mx-auto w-full max-w-[440px] rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_16px_50px_-30px_rgba(15,23,42,0.28)] sm:p-9">
@@ -136,6 +174,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                   <input
                     {...form.register("name")}
                     autoComplete="name"
+                    maxLength={60}
                     placeholder="Your name"
                     aria-invalid={Boolean(form.formState.errors.name)}
                     className="h-11 w-full rounded-xl border border-slate-200 px-3.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-50"
@@ -175,7 +214,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                   {...form.register("password")}
                   type="password"
                   autoComplete={isSignup ? "new-password" : "current-password"}
-                  placeholder="At least 8 characters"
+                  placeholder={isSignup ? "At least 8 characters" : "Your password"}
                   aria-invalid={Boolean(form.formState.errors.password)}
                   className="h-11 w-full rounded-xl border border-slate-200 px-3.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-50"
                 />
@@ -207,22 +246,19 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                 </label>
               )}
 
+              {form.formState.errors.root && (
+                <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                  {form.formState.errors.root.message}
+                </p>
+              )}
               <button
                 type="submit"
-                className="cursor-pointer mt-2 h-11 w-full rounded-xl bg-emerald-800 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                disabled={form.formState.isSubmitting}
+                className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 mt-2 h-11 w-full rounded-xl bg-emerald-800 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
               >
-                {isSignup ? "Create account" : "Sign in"}
+                {form.formState.isSubmitting ? "Please wait..." : isSignup ? "Create account" : "Sign in"}
               </button>
             </form>
-
-            {submitted && (
-              <p
-                role="status"
-                className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs leading-5 text-amber-900"
-              >
-                Demo only: authentication is not connected. Your credentials were not sent or saved.
-              </p>
-            )}
 
             <p className="mt-6 text-center text-xs text-slate-500">
               {isSignup ? "Already have an account?" : "New to Amanet?"}{" "}
@@ -236,12 +272,6 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           </section>
         </div>
 
-        <footer className="pb-2 text-center text-[11px] text-slate-400">
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck size={13} />
-            Demo experience · no credentials are stored
-          </span>
-        </footer>
       </div>
     </main>
   );

@@ -25,12 +25,12 @@ const faqs = [
   {
     question: "Are the conversations real social media posts?",
     answer:
-      "No. The feed contains fictional examples for demonstration and does not show live social media results.",
+      "The feed shows posts shared by Amanet visitors.",
   },
   {
-    question: "Does creating a post publish it online?",
+    question: "Who can see a post I create?",
     answer:
-      "No. A post created from the dashboard is added only to the current page session. It is not sent to Reddit, LinkedIn, Instagram, Facebook, or any other service.",
+      "Posts, comments, and replies are visible to visitors using the shared feed.",
   },
   {
     question: "Can the AI assistant send a reply for me?",
@@ -80,7 +80,7 @@ export default function HelpPage() {
             </div>
           </div>
           <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-600">
-            Find quick guidance for the dashboard, demo posts, AI drafts, and our service information.
+            Find quick guidance for the dashboard, shared posts, AI drafts, and our service information.
           </p>
 
           <div className="mt-8 grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">

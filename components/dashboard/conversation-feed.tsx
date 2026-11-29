@@ -9,19 +9,18 @@ import {
   X,
 } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
-import { v4 as uuidv4 } from "uuid";
 import { z } from "zod";
 import {
   categories,
   categoryTones,
   getCategory,
-  sampleConversations,
   type CategoryId,
   type Conversation,
   type ConversationComment,
 } from "./data";
+import { saveComment, savePost, subscribeToFeed, threadKey } from "./firestore-feed";
 import { SlideOver } from "./slide-over";
 
 const createPostSchema = z.object({
@@ -52,24 +51,36 @@ function CommentForm({
 }: {
   label: string;
   submitLabel: string;
-  onSubmit: (text: string) => void;
+  onSubmit: (text: string) => Promise<void>;
 }) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
   return (
     <form
-      className="mt-3 flex items-end gap-2"
-      onSubmit={(event) => {
+      className="mt-3 flex flex-wrap items-end gap-2"
+      onSubmit={async (event) => {
         event.preventDefault();
         const form = event.currentTarget;
         const text = String(
           new FormData(form).get("comment") ?? "",
         ).trim();
-        if (!text || text.length > 1200) return;
-        form.reset();
-        onSubmit(text);
+        if (saving || !text || text.length > 1200) return;
+        setSaving(true);
+        setError("");
+        try {
+          await onSubmit(text);
+          form.reset();
+        } catch {
+          setError("Could not save. Check your connection and try again.");
+        } finally {
+          setSaving(false);
+        }
       }}
     >
       <textarea
         name="comment"
+        readOnly={saving}
         aria-label={label}
         placeholder={label}
         rows={2}
@@ -87,10 +98,12 @@ function CommentForm({
         type="submit"
         aria-label={submitLabel}
         title={submitLabel}
-        className="cursor-pointer grid size-10 shrink-0 place-items-center rounded-lg bg-emerald-800 text-white transition hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+        disabled={saving}
+        className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 grid size-10 shrink-0 place-items-center rounded-lg bg-emerald-800 text-white transition hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
       >
         <Send size={16} aria-hidden="true" />
       </button>
+      {error && <p role="alert" className="w-full text-xs text-rose-700">{error}</p>}
     </form>
   );
 }
@@ -140,7 +153,7 @@ function CommentThread({
 }: {
   comment: ConversationComment;
   replies: ConversationComment[];
-  onReply: (text: string) => void;
+  onReply: (text: string) => Promise<void>;
 }) {
   const [replyOpen, setReplyOpen] = useState(false);
 
@@ -168,8 +181,8 @@ function CommentThread({
         <CommentForm
           label={`Reply to ${comment.author}`}
           submitLabel="Post reply"
-          onSubmit={(text) => {
-            onReply(text);
+          onSubmit={async (text) => {
+            await onReply(text);
             setReplyOpen(false);
           }}
         />
@@ -186,11 +199,34 @@ export function ConversationFeed({
     "all",
   );
   const [search, setSearch] = useState("");
-  const [userPosts, setUserPosts] = useState<Conversation[]>([]);
+  const [userPosts, setUserPosts] = useState<Conversation[] | null>(null);
   const [commentsByParentId, setCommentsByParentId] = useState<
     Record<string, ConversationComment[]>
   >({});
   const [createPostOpen, setCreatePostOpen] = useState(false);
+  const [feedError, setFeedError] = useState(false);
+  const [feedAttempt, setFeedAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    let stop: (() => void) | undefined;
+    const onError = () => { if (active) setFeedError(true); };
+
+    void subscribeToFeed(
+      (posts) => { if (active) setUserPosts(posts); },
+      (comments) => { if (active) setCommentsByParentId(comments); },
+      onError,
+    ).then((unsubscribe) => {
+      if (active) stop = unsubscribe;
+      else unsubscribe();
+    }, onError);
+
+    return () => {
+      active = false;
+      stop?.();
+    };
+  }, [feedAttempt]);
+
   const createPostForm = useForm<CreatePostValues>({
     resolver: zodResolver(createPostSchema),
     defaultValues: {
@@ -202,7 +238,7 @@ export function ConversationFeed({
 
   const filteredConversations = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return [...userPosts, ...sampleConversations].filter((conversation) => {
+    return (userPosts ?? []).filter((conversation) => {
       const categoryMatches =
         activeCategory === "all" || conversation.category === activeCategory;
       const searchMatches =
@@ -219,41 +255,13 @@ export function ConversationFeed({
     });
   }, [activeCategory, search, userPosts]);
 
-  function addComment(parentId: string, text: string) {
-    const comment = { id: uuidv4(), author: "You", text };
-    setCommentsByParentId((current) => ({
-      ...current,
-      [parentId]: [...(current[parentId] ?? []), comment],
-    }));
-  }
-
-  function addLocalPost(values: CreatePostValues) {
-    const initials = values.author
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part.charAt(0))
-      .join("")
-      .toUpperCase();
-    const avatarByCategory: Record<CategoryId, string> = {
-      baby: "bg-violet-100 text-violet-700",
-      home: "bg-emerald-100 text-emerald-700",
-      bereavement: "bg-rose-100 text-rose-700",
-      business: "bg-sky-100 text-sky-700",
-    };
-    const post: Conversation = {
-      id: uuidv4(),
-      author: values.author.trim(),
-      postedAt: "Just now",
-      category: values.category,
-      text: values.text.trim(),
-      sourceUrl: null,
-      initials,
-      avatar: avatarByCategory[values.category],
-      isLocalDemo: true,
-    };
-
-    setUserPosts((current) => [post, ...current]);
+  async function addPost(values: CreatePostValues) {
+    try {
+      await savePost(values);
+    } catch {
+      createPostForm.setError("root", { message: "Could not save the post. Check your connection and try again." });
+      return;
+    }
     setActiveCategory("all");
     setSearch("");
     setCreatePostOpen(false);
@@ -274,7 +282,7 @@ export function ConversationFeed({
               </span>
             </div>
             <p className="mt-1 text-xs text-slate-500">
-              Sample conversations across life’s big transitions.
+              Shared conversations about major life events.
             </p>
           </div>
           <div className="flex w-full items-center gap-2 sm:w-auto">
@@ -347,14 +355,26 @@ export function ConversationFeed({
           })}
         </div>
 
+        {feedError && (
+          <div role="status" className="mb-3 flex items-center justify-between gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            The shared feed is unavailable.
+            <button
+              type="button"
+              className="cursor-pointer font-semibold underline"
+              onClick={() => {
+                setFeedError(false);
+                setFeedAttempt((attempt) => attempt + 1);
+              }}
+            >
+              Retry
+            </button>
+          </div>
+        )}
         <div className="space-y-3">
           {filteredConversations.map((conversation) => {
             const category = getCategory(conversation.category);
             const Icon = category.icon;
-            const comments = [
-              ...(conversation.comments ?? []),
-              ...(commentsByParentId[conversation.id] ?? []),
-            ];
+            const comments = commentsByParentId[threadKey(conversation.id)] ?? [];
             const isSelected = selectedConversationId === conversation.id;
             return (
               <article
@@ -426,8 +446,8 @@ export function ConversationFeed({
                           <CommentThread
                             key={comment.id}
                             comment={comment}
-                            replies={commentsByParentId[comment.id] ?? []}
-                            onReply={(text) => addComment(comment.id, text)}
+                            replies={commentsByParentId[threadKey(conversation.id, comment.id)] ?? []}
+                            onReply={(text) => saveComment(conversation.id, text, comment.id)}
                           />
                         ))}
                       </ul>
@@ -438,41 +458,50 @@ export function ConversationFeed({
                   <CommentForm
                     label={`Comment on ${conversation.author}'s post`}
                     submitLabel="Add comment"
-                    onSubmit={(text) => addComment(conversation.id, text)}
+                    onSubmit={(text) => saveComment(conversation.id, text)}
                   />
                 </div>
               </article>
             );
           })}
 
-          {filteredConversations.length === 0 && (
+          {!feedError && userPosts === null && (
+            <p role="status" className="py-8 text-center text-sm text-slate-500">
+              Loading conversations…
+            </p>
+          )}
+
+          {!feedError && userPosts !== null && filteredConversations.length === 0 && (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
               <span className="mx-auto grid size-11 place-items-center rounded-xl bg-slate-100 text-slate-500">
                 <Search size={19} />
               </span>
               <h3 className="mt-3 text-sm font-semibold text-slate-800">
-                No conversations found
+                {userPosts.length ? "No conversations found" : "No conversations yet"}
               </h3>
               <p className="mt-1 text-xs text-slate-500">
-                Try another keyword or choose a different life event.
+                {userPosts.length
+                  ? "Try another keyword or choose a different life event."
+                  : "Create the first post to start a conversation."}
               </p>
               <button
                 type="button"
                 className="cursor-pointer mt-4 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
                 onClick={() => {
+                  if (!userPosts.length) {
+                    setCreatePostOpen(true);
+                    return;
+                  }
                   setSearch("");
                   setActiveCategory("all");
                 }}
               >
-                Clear filters
+                {userPosts.length ? "Clear filters" : "Create post"}
               </button>
             </div>
           )}
         </div>
 
-        <p className="py-6 text-center text-[11px] text-slate-400">
-          Fictional examples for product demonstration
-        </p>
       </section>
 
       <SlideOver
@@ -493,7 +522,7 @@ export function ConversationFeed({
               Create a post
             </h2>
             <p className="mt-1 text-xs leading-5 text-slate-500">
-              Add a conversation example for this session.
+              Add a conversation to the shared feed.
             </p>
           </div>
           <button
@@ -510,13 +539,13 @@ export function ConversationFeed({
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
-            void createPostForm.handleSubmit(addLocalPost)(event);
+            void createPostForm.handleSubmit(addPost)(event);
           }}
           className="flex flex-1 flex-col"
         >
           <div className="flex-1 space-y-5 px-5 py-6 sm:px-7">
             <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[11px] leading-5 text-amber-900">
-              This demo post stays in your feed for this session.
+              Posts are visible to everyone using the shared feed.
             </p>
 
             <label className="block">
@@ -578,6 +607,11 @@ export function ConversationFeed({
             </label>
           </div>
 
+          {createPostForm.formState.errors.root && (
+            <p role="alert" className="px-5 pb-3 text-xs text-rose-700">
+              {createPostForm.formState.errors.root.message}
+            </p>
+          )}
           <footer className="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:px-7">
             <button
               type="button"
@@ -588,7 +622,8 @@ export function ConversationFeed({
             </button>
             <button
               type="submit"
-              className="cursor-pointer inline-flex items-center gap-2 rounded-lg bg-emerald-800 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-900"
+              disabled={createPostForm.formState.isSubmitting}
+              className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 inline-flex items-center gap-2 rounded-lg bg-emerald-800 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-900"
             >
               <Plus size={14} />
               Add to feed

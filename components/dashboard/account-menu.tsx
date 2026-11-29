@@ -1,5 +1,7 @@
 "use client";
 
+import { getAuth, onAuthStateChanged, signOut, updateProfile, type User } from "firebase/auth";
+import { getFirebaseApp } from "@/lib/firebase-client";
 import { Toast } from "@base-ui/react/toast";
 import {
   ChevronDown,
@@ -11,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 export function AccountMenu() {
@@ -24,10 +27,37 @@ export function AccountMenu() {
 function AccountMenuContent() {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [displayName, setDisplayName] = useState("Amanet Advisor");
-  const [settingsName, setSettingsName] = useState("Amanet Advisor");
+  const [user, setUser] = useState<User | null>(null);
+  const [displayName, setDisplayName] = useState("");
+  const [settingsName, setSettingsName] = useState("");
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [settingsError, setSettingsError] = useState("");
+  const router = useRouter();
   const { add, toasts } = Toast.useToastManager();
   const accountMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    try {
+      return onAuthStateChanged(getAuth(getFirebaseApp()), (nextUser) => {
+        const account = nextUser?.isAnonymous ? null : nextUser;
+        setUser(account);
+        setDisplayName(account?.displayName ?? "");
+        if (!account) setSettingsOpen(false);
+      });
+    } catch {
+      // Leave signed-out actions available when Firebase is unavailable.
+    }
+  }, []);
+
+  async function logout() {
+    setAccountMenuOpen(false);
+    try {
+      await signOut(getAuth(getFirebaseApp()));
+      router.replace("/login");
+    } catch {
+      add({ id: "sign-out-error", description: "Could not sign out. Please try again." });
+    }
+  }
 
   useEffect(() => {
     if (!accountMenuOpen && !settingsOpen) return;
@@ -87,24 +117,27 @@ function AccountMenuContent() {
             className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10"
           >
             <div className="border-b border-slate-100 px-3 py-2.5">
-              <p className="text-xs font-semibold text-slate-800">{displayName}</p>
+              <p className="text-xs font-semibold text-slate-800">{displayName || user?.email || "Guest"}</p>
               <p className="mt-0.5 text-[10px] text-slate-500">
                 Amanet Insurance Service
               </p>
             </div>
-            <button
-              type="button"
-              role="menuitem"
-              className="cursor-pointer flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-50"
-              onClick={() => {
-                setSettingsName(displayName);
-                setSettingsOpen(true);
-                setAccountMenuOpen(false);
-              }}
-            >
-              <Settings size={15} className="text-slate-500" />
-              User settings
-            </button>
+            {user && (
+              <button
+                type="button"
+                role="menuitem"
+                className="cursor-pointer flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                onClick={() => {
+                  setSettingsName(displayName);
+                  setSettingsError("");
+                  setSettingsOpen(true);
+                  setAccountMenuOpen(false);
+                }}
+              >
+                <Settings size={15} className="text-slate-500" />
+                User settings
+              </button>
+            )}
             <Link
               href="/help"
               role="menuitem"
@@ -114,22 +147,26 @@ function AccountMenuContent() {
               <CircleHelp size={15} className="text-slate-500" />
               Help Center
             </Link>
-            <button
-              type="button"
-              role="menuitem"
-              className="cursor-pointer flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-rose-700 transition hover:bg-rose-50"
-              onClick={() => {
-                setAccountMenuOpen(false);
-                add({
-                  id: "demo-sign-out",
-                  description:
-                    "This demo has no signed-in account, so no sign-out was performed.",
-                });
-              }}
-            >
-              <LogOut size={15} />
-              Log out
-            </button>
+            {user ? (
+              <button
+                type="button"
+                role="menuitem"
+                className="cursor-pointer flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+                onClick={() => void logout()}
+              >
+                <LogOut size={15} />
+                Log out
+              </button>
+            ) : (
+              <>
+                <Link href="/login" role="menuitem" className="block rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                  Sign in
+                </Link>
+                <Link href="/signup" role="menuitem" className="block rounded-lg px-3 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                  Create an account
+                </Link>
+              </>
+            )}
           </div>
         )}
       </div>
@@ -157,7 +194,7 @@ function AccountMenuContent() {
                   User settings
                 </h2>
                 <p className="mt-1 text-xs text-slate-500">
-                  Update how your account appears in this demo.
+                  Update the display name on your Amanet account.
                 </p>
               </div>
               <button
@@ -170,11 +207,21 @@ function AccountMenuContent() {
               </button>
             </header>
             <form
-              onSubmit={(event) => {
+              onSubmit={async (event) => {
                 event.preventDefault();
-                if (!settingsName.trim()) return;
-                setDisplayName(settingsName.trim());
-                setSettingsOpen(false);
+                const name = settingsName.trim();
+                if (!user || !name || savingSettings) return;
+                setSavingSettings(true);
+                setSettingsError("");
+                try {
+                  await updateProfile(user, { displayName: name });
+                  setDisplayName(name);
+                  setSettingsOpen(false);
+                } catch {
+                  setSettingsError("Could not save your display name. Please try again.");
+                } finally {
+                  setSavingSettings(false);
+                }
               }}
             >
               <label className="block">
@@ -204,9 +251,9 @@ function AccountMenuContent() {
                   </p>
                 </div>
               </div>
-              <p className="mt-3 text-[10px] text-slate-400">
-                Demo settings are kept only for this page session.
-              </p>
+              {settingsError && (
+                <p role="alert" className="mt-3 text-xs text-rose-700">{settingsError}</p>
+              )}
               <div className="mt-6 flex justify-end gap-2">
                 <button
                   type="button"
@@ -217,7 +264,7 @@ function AccountMenuContent() {
                 </button>
                 <button
                   type="submit"
-                  disabled={!settingsName.trim()}
+                  disabled={savingSettings || !settingsName.trim()}
                   className="cursor-pointer rounded-lg bg-emerald-800 px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Save changes
@@ -241,7 +288,7 @@ function AccountMenuContent() {
                 <CircleHelp size={17} aria-hidden="true" className="mt-0.5 shrink-0 text-slate-500" />
                 <Toast.Description className="flex-1 text-xs leading-5 text-slate-700" />
                 <Toast.Close
-                  aria-label="Dismiss sign-out notice"
+                  aria-label="Dismiss account notice"
                   className="cursor-pointer grid size-6 shrink-0 place-items-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                 >
                   <X size={14} aria-hidden="true" />

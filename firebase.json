@@ -17,6 +17,9 @@
     ]
   },
   "auth": {
-    "providers": {}
+    "providers": {
+      "anonymous": true,
+      "emailPassword": true
+    }
   }
 }

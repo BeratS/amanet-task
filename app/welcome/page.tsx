@@ -1,6 +1,5 @@
 import {
   ArrowRight,
-  Check,
   CircleHelp,
   Heart,
   ShieldCheck,
@@ -18,7 +17,7 @@ const nextSteps = [
     number: "01",
     title: "Explore the conversation feed",
     description:
-      "Browse fictional examples organized around four meaningful life events.",
+      "Browse shared conversations organized around four meaningful life events.",
     icon: Heart,
   },
   {
