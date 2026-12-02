@@ -68,8 +68,8 @@ export function ConversationCard({
 
       {matches.length > 0 && (
         <ul aria-label="Matched topics" className="mb-3 flex flex-wrap gap-1.5">
-          {matches.map(({ label, normalized }) => (
-            <li key={normalized} className="max-w-full rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600 [overflow-wrap:anywhere]">
+          {matches.map(({ label, folded }) => (
+            <li key={folded} className="max-w-full rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600 [overflow-wrap:anywhere]">
               {label}
             </li>
           ))}

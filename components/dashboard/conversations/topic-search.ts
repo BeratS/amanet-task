@@ -1,26 +1,33 @@
-function normalizeTopic(text: string) {
+function foldTopic(text: string) {
   return text
-    .normalize("NFKC")
-    .replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2")
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
+}
+
+function normalizeTopic(text: string) {
+  return foldTopic(text.replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2"));
 }
 
 export function parseTopics(input: string) {
   const seen = new Set<string>();
   return Array.from(input.matchAll(/"([^"]+)"|[^\s,"]+/gu)).flatMap(([text, phrase]) => {
     const label = phrase ?? text;
-    const normalized = normalizeTopic(label);
-    if (!normalized || seen.has(normalized)) return [];
-    seen.add(normalized);
-    return [{ label, normalized }];
+    const canonicalLabel = label.normalize("NFKC");
+    const folded = foldTopic(canonicalLabel);
+    if (!folded || seen.has(folded)) return [];
+    seen.add(folded);
+    return [{ label, normalized: normalizeTopic(canonicalLabel), folded }];
   });
 }
 
 export function matchTopics(text: string, topics: ReturnType<typeof parseTopics>) {
-  const words = ` ${normalizeTopic(text)} `;
-  return topics.filter(({ normalized }) => words.includes(` ${normalized} `));
+  const canonicalText = text.normalize("NFKC");
+  const foldedWords = ` ${foldTopic(canonicalText)} `;
+  const splitWords = ` ${normalizeTopic(canonicalText)} `;
+  return topics.filter(({ normalized, folded }) =>
+    foldedWords.includes(` ${folded} `) || splitWords.includes(` ${normalized} `),
+  );
 }
 
 export function extractPostTags(text: string) {
